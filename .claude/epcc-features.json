@@ -1,0 +1,267 @@
+{
+  "_planApproved": true,
+  "_planApprovedAt": "2026-09-02T00:00:00Z",
+  "_warning": "Feature definitions are IMMUTABLE after planning approval.",
+  "_modifiableFields": ["passes", "status", "subtasks[].status"],
+  "planReference": "EPCC_PLAN.md",
+  "sourceDocument": "~/Downloads/etapa-1-plan-desarrollo-codex.md",
+  "features": [
+    {
+      "id": "F00",
+      "name": "Discovery closeout",
+      "priority": "P0",
+      "implementationOrder": 1,
+      "dependencies": [],
+      "blockedBy": [],
+      "estimatedHours": 1,
+      "status": "verified",
+      "passes": true,
+      "verifiedAt": "2026-09-02T00:00:00Z",
+      "planReference": "EPCC_PLAN.md#phase-0-discovery-closeout",
+      "acceptanceCriteria": [
+        "docs/current-rag-discovery.md exists with observed facts (no opinions)",
+        "Gate 0 answerable: query embedding mechanism, index, retrieved fields, semantic search method, OpenSearch auth"
+      ],
+      "subtasks": [
+        {"name": "Write docs/current-rag-discovery.md from EPCC_EXPLORE.md findings", "status": "completed", "estimatedHours": 0.5},
+        {"name": "Confirm Gate 0 answered", "status": "completed", "estimatedHours": 0.5}
+      ]
+    },
+    {
+      "id": "F01",
+      "name": "Skeleton (web-app / backend / mcp-knowledge-server)",
+      "priority": "P0",
+      "implementationOrder": 2,
+      "dependencies": ["F00"],
+      "blockedBy": [],
+      "estimatedHours": 4,
+      "status": "verified",
+      "passes": true,
+      "verifiedAt": "2026-09-02T00:00:00Z",
+      "planReference": "EPCC_PLAN.md#phase-1-skeleton",
+      "acceptanceCriteria": [
+        "Gate 1: web, backend, and mcp-knowledge-server all start and compile, even with simulated responses"
+      ],
+      "deviations": [
+        "RESOLVED 2026-09-02: initially built on Java 17 (only version installed); user installed JDK 21 and both backend/pom.xml and mcp-knowledge-server/pom.xml were bumped to java.version 21, recompiled and retested (both mvn test green on Java 21.0.12). No longer a deviation.",
+        "mcp-knowledge-server exposes a temporary REST endpoint (POST /tools/search_knowledge) standing in for real MCP Streamable HTTP transport, which is built in F04. SearchKnowledgeTool itself is transport-agnostic per plan section 10, so swapping the transport later touches only the web layer."
+      ],
+      "subtasks": [
+        {"name": "Scaffold backend/ (Spring Boot, Java 17, Maven) with QuestionController/KnowledgeEngine/KnowledgeRetriever/PromptBuilder/LlmClient stubs", "status": "completed", "estimatedHours": 2, "evidence": "mvn test: 3/3 passing; POST /api/questions manually verified (200 with {\"answer\":\"Context received: 0 chunks\"}, 400 on blank question)"},
+        {"name": "Scaffold mcp-knowledge-server/ (temporary REST transport; SearchKnowledgeTool transport-agnostic) with SearchKnowledgeTool/KnowledgeSearchService/OpenSearchRepository stubs", "status": "completed", "estimatedHours": 1.5, "evidence": "mvn test: 3/3 passing (context load + SearchKnowledgeTool delegation/validation tests)"},
+        {"name": "Scaffold web-app/ (React+TS+Vite) with QuestionForm/AnswerPanel/ApiClient", "status": "completed", "estimatedHours": 0.5, "evidence": "npm run build (tsc -b + vite build) succeeds; npm run dev serves 200 on :5173"}
+      ]
+    },
+    {
+      "id": "F02",
+      "name": "Contracts",
+      "priority": "P0",
+      "implementationOrder": 3,
+      "dependencies": ["F01"],
+      "blockedBy": [],
+      "estimatedHours": 2,
+      "status": "verified",
+      "passes": true,
+      "verifiedAt": "2026-09-02T00:00:00Z",
+      "planReference": "EPCC_PLAN.md#phase-2-contracts",
+      "acceptanceCriteria": [
+        "Gate 2: changing LLM provider or MCP implementation does not require changing the Web to Backend contract"
+      ],
+      "note": "Done after F03 (was skipped, then backfilled per user instruction) - docs/contracts.md documents what F01/F03 actually built, not aspirational design.",
+      "subtasks": [
+        {"name": "Write docs/contracts.md (Web->Backend, Backend->MCP, MCP result, KnowledgeEngine/LlmClient interfaces, errors, streaming)", "status": "completed", "estimatedHours": 1.5, "evidence": "docs/contracts.md written against actual F01/F03 code, including the temporary-transport note and unimplemented-error-code table"},
+        {"name": "Add serialization tests for request/response DTOs", "status": "completed", "estimatedHours": 0.5, "evidence": "backend: DtoSerializationTest 3/3; mcp-knowledge-server: DtoSerializationTest 3/3 - both green"}
+      ]
+    },
+    {
+      "id": "F03",
+      "name": "MCP + OpenSearch real integration",
+      "priority": "P0",
+      "implementationOrder": 4,
+      "dependencies": ["F02"],
+      "blockedBy": [],
+      "estimatedHours": 6,
+      "status": "verified",
+      "passes": true,
+      "verifiedAt": "2026-09-02T00:00:00Z",
+      "planReference": "EPCC_PLAN.md#phase-3-mcp--opensearch-real-integration",
+      "acceptanceCriteria": [
+        "Gate 3: MCP answers question -> relevant chunks standalone, with no Web App and no generative LLM involved",
+        "Retrieval uses the exact verified mechanism: 'query: ' prefix, e5 model, no normalization, pure knn query, k=3, no filters"
+      ],
+      "note": "Implemented out of order per explicit user instruction (F02 Contracts was skipped for now, not a technical blocker - interfaces from F01 already served as the de facto contract).",
+      "deviations": [
+        "java.net.http.HttpClient with default settings drops the request body against uvicorn (plaintext HTTP/2 h2c upgrade attempt), and a shared/pooled HttpClient's reused keep-alive connection gets an EOFException on the 2nd+ call against uvicorn. Fixed by forcing HTTP_1_1 and building a fresh HttpClient per call in both HttpQueryEmbeddingProvider and OpenSearchKnnRepository - negligible overhead at one call per question."
+      ],
+      "subtasks": [
+        {"name": "Implement OpenSearchRepository (REST client to https://localhost:9200, basic auth from .env, exact knn query)", "status": "completed", "estimatedHours": 2, "evidence": "Real questions against finkok-manual return relevant chunks, score ~0.91-0.92, metadata intact, index count unchanged (467)"},
+        {"name": "Scaffold embedding-service/ (Python FastAPI + sentence-transformers): POST /embed, 'query: '+question -> 768-dim vector, containerized", "status": "completed", "estimatedHours": 1.5, "evidence": "docker compose up -d in embedding-service/; POST /embed returns 768-dim vector; /health endpoint added"},
+        {"name": "QueryEmbeddingProvider (Java, MCP side): HTTP client calling embedding-service", "status": "completed", "estimatedHours": 1, "evidence": "HttpQueryEmbeddingProvider implemented, connection-reuse bug found and fixed (see deviations)"},
+        {"name": "Wire KnowledgeSearchService, expose search_knowledge(question) MCP tool", "status": "completed", "estimatedHours": 1, "evidence": "POST /tools/search_knowledge end-to-end: embeds question, queries OpenSearch, returns chunks; 400 on blank question preserved"},
+        {"name": "Manual test against known-answer questions from finkok-manual", "status": "completed", "estimatedHours": 0.5, "evidence": "'¿Qué cabeceras requiere el login?' -> header-table chunks (score 0.92); '¿Cómo se crea una orden?' -> order-creation endpoint chunks (score 0.92); '¿Qué códigos de error existen?' -> error-handling section chunks (score 0.91-0.92). All semantically correct."}
+      ]
+    },
+    {
+      "id": "F04",
+      "name": "MCP Client in Spring",
+      "priority": "P0",
+      "implementationOrder": 5,
+      "dependencies": ["F03"],
+      "blockedBy": [],
+      "estimatedHours": 2,
+      "status": "pending",
+      "planReference": "EPCC_PLAN.md#phase-4-mcp-client-in-spring",
+      "acceptanceCriteria": [
+        "Gate 4: a test from Spring obtains real chunks through the MCP; no direct Spring -> OpenSearch access exists"
+      ],
+      "subtasks": [
+        {"name": "Implement McpKnowledgeRetriever (timeout, error mapping, requestId propagation)", "status": "pending", "estimatedHours": 1.5},
+        {"name": "Integration test: Spring -> MCP -> real chunks", "status": "pending", "estimatedHours": 0.5}
+      ]
+    },
+    {
+      "id": "F05",
+      "name": "KnowledgeEngine orchestration (FakeLlmClient)",
+      "priority": "P0",
+      "implementationOrder": 6,
+      "dependencies": ["F04"],
+      "blockedBy": [],
+      "estimatedHours": 2,
+      "status": "pending",
+      "planReference": "EPCC_PLAN.md#phase-5-knowledgeengine-orchestration-no-real-llm",
+      "acceptanceCriteria": [
+        "Gate 5: POST /api/questions triggers a real MCP/OpenSearch query and ends in an HTTP response"
+      ],
+      "subtasks": [
+        {"name": "Implement KnowledgeEngine with FakeLlmClient ('Context received: N chunks')", "status": "pending", "estimatedHours": 1},
+        {"name": "Integration test: POST /api/questions -> real MCP/OpenSearch -> HTTP response", "status": "pending", "estimatedHours": 1}
+      ]
+    },
+    {
+      "id": "F06",
+      "name": "PromptBuilder",
+      "priority": "P0",
+      "implementationOrder": 7,
+      "dependencies": ["F05"],
+      "blockedBy": [],
+      "estimatedHours": 2,
+      "status": "pending",
+      "planReference": "EPCC_PLAN.md#phase-6-promptbuilder",
+      "acceptanceCriteria": [
+        "Gate 6: prompt construction does not depend on a specific LLM provider"
+      ],
+      "subtasks": [
+        {"name": "Implement PromptBuilder per codex plan section 15 (direct answer first, Spanish-aware, insufficient-context handling)", "status": "pending", "estimatedHours": 1},
+        {"name": "Unit tests: 1 chunk / many chunks / 0 chunks / large chunks / long question", "status": "pending", "estimatedHours": 1}
+      ]
+    },
+    {
+      "id": "F07",
+      "name": "Real LLM adapter (Anthropic)",
+      "priority": "P0",
+      "implementationOrder": 8,
+      "dependencies": ["F06"],
+      "blockedBy": [],
+      "externalBlocker": "Anthropic API key not yet provided by user",
+      "estimatedHours": 3,
+      "status": "blocked",
+      "planReference": "EPCC_PLAN.md#phase-7-real-llm-adapter-blocked-on-anthropic-api-key",
+      "acceptanceCriteria": [
+        "Gate 7: the final answer uses information from the retrieved chunks",
+        "Changing LLM_PROVIDER requires no changes to QuestionController, KnowledgeEngine, McpKnowledgeRetriever, MCP, OpenSearch adapter, or Web App"
+      ],
+      "subtasks": [
+        {"name": "Implement AnthropicLlmClient + LlmClientFactory keyed off LLM_PROVIDER", "status": "pending", "estimatedHours": 2},
+        {"name": "E2E test: question -> retrieval -> prompt -> Claude -> grounded answer", "status": "pending", "estimatedHours": 1}
+      ]
+    },
+    {
+      "id": "F08",
+      "name": "Web App wiring",
+      "priority": "P0",
+      "implementationOrder": 9,
+      "dependencies": ["F05"],
+      "blockedBy": [],
+      "estimatedHours": 2,
+      "status": "pending",
+      "planReference": "EPCC_PLAN.md#phase-8-web-app-wiring",
+      "acceptanceCriteria": [
+        "Gate 8: from the browser, writing a question and pressing Ask produces a real OpenSearch-grounded answer"
+      ],
+      "subtasks": [
+        {"name": "Connect QuestionForm/AnswerPanel to /api/questions; idle/loading/success/error states; block double-submit", "status": "pending", "estimatedHours": 2}
+      ]
+    },
+    {
+      "id": "F09",
+      "name": "Streaming",
+      "priority": "P1",
+      "implementationOrder": 10,
+      "dependencies": ["F07"],
+      "blockedBy": [],
+      "estimatedHours": 3,
+      "status": "pending",
+      "planReference": "EPCC_PLAN.md#phase-9-streaming",
+      "acceptanceCriteria": [
+        "Gate 9: the user sees partial text before generation fully completes (when the provider supports streaming)"
+      ],
+      "subtasks": [
+        {"name": "Add /api/questions/stream (SSE), wire Claude streaming if supported", "status": "pending", "estimatedHours": 2},
+        {"name": "Web App consumes SSE, renders deltas incrementally", "status": "pending", "estimatedHours": 1}
+      ]
+    },
+    {
+      "id": "F10",
+      "name": "Resiliency",
+      "priority": "P1",
+      "implementationOrder": 11,
+      "dependencies": ["F09"],
+      "blockedBy": [],
+      "estimatedHours": 1.5,
+      "status": "pending",
+      "planReference": "EPCC_PLAN.md#phase-10-resiliency",
+      "acceptanceCriteria": [
+        "Manual matrix passes: OpenSearch down, MCP down, bad API key, empty question, 0 chunks, long question -> all produce controlled errors, no hangs"
+      ],
+      "subtasks": [
+        {"name": "Manual resiliency test matrix (6 failure scenarios per codex plan section 32)", "status": "pending", "estimatedHours": 1.5}
+      ]
+    },
+    {
+      "id": "F11",
+      "name": "Latency measurement",
+      "priority": "P1",
+      "implementationOrder": 12,
+      "dependencies": ["F09"],
+      "blockedBy": [],
+      "estimatedHours": 1,
+      "status": "pending",
+      "planReference": "EPCC_PLAN.md#phase-11-latency-measurement",
+      "acceptanceCriteria": [
+        "Latency table produced covering MCP, embedding, OpenSearch, LLM first-token, LLM total, and end-to-end for a known-question set"
+      ],
+      "subtasks": [
+        {"name": "Instrument timestamps (codex plan section 20), run known-question set, produce latency table", "status": "pending", "estimatedHours": 1}
+      ]
+    },
+    {
+      "id": "F12",
+      "name": "Final E2E + docs",
+      "priority": "P1",
+      "implementationOrder": 13,
+      "dependencies": ["F10", "F11"],
+      "blockedBy": [],
+      "estimatedHours": 2,
+      "status": "pending",
+      "planReference": "EPCC_PLAN.md#phase-12-final-e2e--docs",
+      "acceptanceCriteria": [
+        "Full manual E2E run succeeds",
+        "README/docs/local-run.md exist with exact local run instructions",
+        "Definition of Done checklist (codex plan section 35) fully validated"
+      ],
+      "subtasks": [
+        {"name": "Full manual E2E run, write README/docs/local-run.md, validate Definition of Done", "status": "pending", "estimatedHours": 2}
+      ]
+    }
+  ]
+}

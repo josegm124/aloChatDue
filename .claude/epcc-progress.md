@@ -1,0 +1,206 @@
+# EPCC Progress Log — Meeting Knowledge Assistant (Etapa 1)
+
+## Session 1: EXPLORE — 2026-09-02
+**Target**: Greenfield workspace `~/Desktop/aloChatDue` for the "Meeting Knowledge Assistant" Etapa 1 plan (`~/Downloads/etapa-1-plan-desarrollo-codex.md`)
+**Thoroughness**: Medium
+**Output**: `.claude/EPCC_EXPLORE.md`
+
+### Areas Explored
+- Workspace: confirmed empty (no code, no CLAUDE.md, no git repo).
+- OpenSearch: `finkok-manual` index restored earlier this session (467 chunks, 768-dim, `faiss`/`hnsw`/`cosinesimil`) from sibling repo `~/Desktop/la-macchinna` (data-only dump, no source code).
+- Embedding mechanism: initially unresolved (Case B per plan §2.8 — no neural-search pipeline in OpenSearch). Resolved mid-session by consulting a separate Claude session with access to the real `load.py`/`search_test.py` source: `"query: " + question` prefix, `intfloat/multilingual-e5-base` via `sentence-transformers`, no normalization, no truncation override, `k=3`, no min_score, no filters, pure `knn` query DSL, no chunk-window stitching.
+
+### Key Decisions Logged
+- Workspace for the new project: `~/Desktop/aloChatDue` (this repo).
+- LLM provider for Etapa 1: Anthropic (Claude) — API key not yet available, user will provide when Fase 7 is reached.
+- EPCC workflow output files (`EPCC_EXPLORE.md`, `EPCC_PLAN.md`, `epcc-features.json`, `epcc-progress.md`) live inside `.claude/`, not the project root (explicit user instruction).
+
+### Files Examined
+`~/Downloads/etapa-1-plan-desarrollo-codex.md`, `~/Desktop/la-macchinna/README.md`, `docker-compose.yml`, `data/index_config.json`, `restore.py`, one sample doc from `data/documents.ndjson`.
+
+### Handoff Notes
+- Ready for: PLAN phase.
+- Blockers: none remaining after the embedding-mechanism gap was closed.
+
+### Git State
+- `aloChatDue`: not a git repo at session start.
+
+---
+
+## Session 2: PLAN — 2026-09-02
+**Target**: Etapa 1 implementation plan
+**Output**: `.claude/EPCC_PLAN.md`, `.claude/epcc-features.json`
+
+### Summary
+Mapped the codex plan's 12 phases (+ Fase 0 discovery) into an EPCC task breakdown, all tasks <4h, with dependencies and risk ratings. One real open architectural decision surfaced during planning — how to run the Python-only embedding model (`intfloat/multilingual-e5-base`) from a Java/Spring MCP server — resolved with the user in favor of a small stateless Python/FastAPI sidecar (`embedding-service/`), chosen specifically for cheap future migration to AWS Lambda + API Gateway (pure `text -> vector` function, no session state).
+
+### Plan Overview
+- **Total Phases**: 13 (F00–F12)
+- **Total Tasks**: 26 (subtasks across all features)
+- **Estimated Effort**: ~32h core work, excluding wait time on the Anthropic API key
+- **Critical Path**: F00 -> F01 -> F02 -> F03 -> F04 -> F05 -> F06 -> F07 -> F09 -> F10/F11 -> F12 (F08 branches off F05 in parallel with F06/F07)
+
+### Feature Finalization
+- Created `epcc-features.json` from `EPCC_PLAN.md` (no PRD/TRD existed to validate against — greenfield, plan is the source of truth).
+- 13 features (F00–F12), all subtasks estimated ≤2.5h.
+- Implementation order 1–13 set; dependencies mapped; acceptance criteria taken from the codex plan's per-phase Gates (0–9) and the Definition of Done (§35) for F12.
+- F07 (real LLM adapter) marked `status: blocked`, `externalBlocker: "Anthropic API key not yet provided by user"` — does not block any other feature's dependency chain except F09 (streaming).
+
+### Risk Assessment
+| Risk | Impact | Mitigation |
+|------|--------|------------|
+| Query embedding mismatch vs. indexing | M | Already mitigated — exact mechanism verified against real source; validated empirically in F03. |
+| Anthropic API key unavailable | M | F07 blocked in isolation; F00–F06, F08 unaffected. |
+| MCP Streamable HTTP library maturity | M | Timebox as a spike in F01/F03; fallback documented if unstable. |
+| 4th local moving part (`embedding-service/`) | L | Docker Compose entry, single `POST /embed` contract. |
+
+### Next Session
+Begin implementation with `/epcc-code F00` (Discovery closeout — mostly writing up already-known findings).
+
+---
+
+## Session 3: CODE F00 — 2026-09-02
+
+### Summary
+Wrote `docs/current-rag-discovery.md` (facts-only deliverable required by codex plan §22) from findings already gathered in EXPLORE/PLAN. No opinions, no code — pure documentation task. Gate 0 confirmed passed.
+
+### Feature Progress
+- F00: verified (2/2 subtasks complete)
+
+### Work Completed
+- `docs/current-rag-discovery.md` created: OpenSearch runtime/auth/mapping, embedding mechanism (prefix/pooling/normalization), current retrieval path and query DSL, Gate 0 answer table.
+- `epcc-features.json`: F00 marked `status: verified`, `passes: true`.
+
+### Files Modified
+- `docs/current-rag-discovery.md` — new.
+- `.claude/epcc-features.json` — F00 status update.
+
+### Checkpoint Commit
+Not yet committed — repo has no commits yet (see Git State below). Will commit after user confirms scope for the first commit (this file + F00 subtask, or wait for more of Phase 1).
+
+### Handoff Notes
+**Resume at**: `epcc-features.json` F01 (Skeleton).
+**Next action**: `/epcc-code F01` — scaffold `backend/`, `mcp-knowledge-server/`, `web-app/`.
+**Blockers**: None.
+
+### Git State
+- `aloChatDue`: git repo initialized, 0 commits, `docs/` and `.claude/` untracked/modified.
+
+### Next Session
+`/epcc-code F01`.
+
+---
+
+## Session 4: CODE F01 — 2026-09-02
+
+### Summary
+Scaffolded all three Etapa 1 components. All three compile, all tests pass, and all three actually start and serve — verified by running each, not just building.
+
+### Feature Progress
+- F01: verified (3/3 subtasks complete)
+
+### Work Completed
+- **backend/** (Spring Boot 3.3.4, Java 17, Maven): `QuestionController`, `KnowledgeEngine`/`DefaultKnowledgeEngine`, `KnowledgeRetriever`/`StubKnowledgeRetriever`, `PromptBuilder`/`StubPromptBuilder`, `LlmClient`/`FakeLlmClient`, domain records (`QuestionRequest`, `AnswerResponse`, `KnowledgeChunk`, `RetrievedContext`, `LlmRequest`, `LlmResponse`). `mvn test`: 3/3 passing. Manually verified running: `POST /api/questions {"question":"hola"}` → `{"answer":"Context received: 0 chunks"}` (200); blank question → 400.
+- **mcp-knowledge-server/** (Spring Boot 3.3.4, Java 17): `SearchKnowledgeTool` (transport-agnostic), `KnowledgeSearchService`, `OpenSearchRepository`/`StubOpenSearchRepository`, plus a temporary `POST /tools/search_knowledge` REST endpoint standing in for real MCP Streamable HTTP (built in F04). `mvn test`: 3/3 passing.
+- **web-app/** (React 18 + TypeScript + Vite 5): `QuestionForm`, `AnswerPanel`, `ApiClient` (real `fetch` to `/api/questions`, `VITE_API_BASE_URL`-driven), wired minimally in `App.tsx` (no loading/error state machine yet — that's F08's explicit scope). `npm run build` (tsc -b + vite build) succeeds; dev server verified serving 200 on :5173.
+- Root `.gitignore` and `.env.example` added (all config keys from `application.yml` files, matching codex plan section 6 — no real values committed).
+
+### Files Modified
+- `backend/` — new Maven project (pom.xml + 13 Java files).
+- `mcp-knowledge-server/` — new Maven project (pom.xml + 10 Java files).
+- `web-app/` — new Vite project (package.json, tsconfig, vite.config, 6 source files).
+- `.gitignore`, `.env.example` — new, repo root.
+- `.claude/epcc-features.json` — F01 marked verified, deviations logged.
+
+### Deviations (logged in epcc-features.json)
+1. Java 17 instead of Java 21 — only 17 installed, installing 21 needs interactive sudo (same class of friction as the earlier Docker group-membership issue this session). Both LTS; plan names no Java-21-specific requirement.
+2. `mcp-knowledge-server` exposes a temporary REST endpoint instead of real MCP Streamable HTTP — the core (`SearchKnowledgeTool` → `KnowledgeSearchService` → `OpenSearchRepository`) is transport-agnostic per plan section 10, so this is a placeholder at the transport edge only; real MCP wiring is F04's explicit scope.
+
+### Known gap noted, not yet flagged as npm audit issue blocking anything
+`npm audit`: 1 moderate (esbuild dev-server CORS advisory GHSA-67mh-4wv8-2f99, affects `vite@5.4.x`'s bundled esbuild, dev-server-only, not a production build risk), 1 high (transitive, same root cause). Fix requires a breaking Vite 8 upgrade — not applied without user confirmation since it may ripple through config/plugin API. Local single-developer MVP risk is low; revisit before any real deployment.
+
+### Checkpoint Commit
+Not yet committed — same as F00, holding for user's call on when to make the first commit.
+
+### Handoff Notes
+**Resume at**: `epcc-features.json` F02 (Contracts).
+**Next action**: `/epcc-code F02` — `docs/contracts.md` + DTO serialization tests.
+**Blockers**: None.
+
+### Git State
+- `aloChatDue`: still 0 commits. `backend/`, `mcp-knowledge-server/`, `web-app/`, `docs/`, `.gitignore`, `.env.example` all untracked.
+
+### Next Session
+`/epcc-code F02`.
+
+---
+
+## Session 5: CODE F03 — 2026-09-02 (F02 skipped for now, by explicit user instruction)
+
+### Summary
+User installed JDK 21 mid-session (resolving F01's logged deviation) and asked to jump straight to F03, skipping F02 (Contracts - pure documentation, not a technical blocker since F01's interfaces already serve as the de facto contract). Built the full real retrieval path: embedding-service (Python sidecar) + QueryEmbeddingProvider + OpenSearchKnnRepository, wired into KnowledgeSearchService. Validated end-to-end against the real finkok-manual index with real questions - not just unit tests.
+
+### Feature Progress
+- F01: Java 17->21 deviation resolved (both poms bumped, retested green).
+- F03: verified (5/5 subtasks complete), done ahead of F02.
+
+### Work Completed
+- **Java 21 migration**: `backend/pom.xml` and `mcp-knowledge-server/pom.xml` `java.version` 17->21; both `mvn test` green on JDK 21.0.12 (JAVA_HOME set per-command via `export`, since env vars set in one Bash call don't persist to the next in this tool - not a system-wide default change).
+- **embedding-service/** (new, Python/FastAPI + sentence-transformers 3.1.1): `POST /embed` reproduces the exact mechanism from docs/current-rag-discovery.md ("query: " prefix, intfloat/multilingual-e5-base, no normalization). Dockerfile (CPU-only torch via download.pytorch.org/whl/cpu to avoid a huge CUDA pull) + docker-compose.yml. Verified via `docker compose up -d`: `/health` 200, `/embed` returns a 768-dim vector.
+- **QueryEmbeddingProvider/HttpQueryEmbeddingProvider** (mcp-knowledge-server): calls embedding-service over HTTP.
+- **OpenSearchKnnRepository** (mcp-knowledge-server, replaces StubOpenSearchRepository which was deleted): real REST client to OpenSearch, exact knn query DSL from docs/current-rag-discovery.md, self-signed-cert trust matching restore.py's posture, parses hits into KnowledgeChunk with full metadata.
+- **KnowledgeSearchService** rewired: embeds the question via QueryEmbeddingProvider, then searches, using `RETRIEVAL_TOP_K` (default 3) from config instead of a hardcoded value.
+- **Bug found and fixed** (not in the plan, discovered during manual testing): `java.net.http.HttpClient`'s default HTTP/2-with-plaintext-upgrade-attempt drops the request body against uvicorn entirely (FastAPI saw `loc:["body"]` "missing" - confirmed via isolated repro scripts). Fixing `.version(HTTP_1_1)` alone wasn't enough - a *shared* client's reused keep-alive connection also got an `EOFException` on the 2nd+ call. Fix: force HTTP/1.1 **and** build a fresh `HttpClient` per call in both `HttpQueryEmbeddingProvider` and `OpenSearchKnnRepository`. Verified with back-to-back real questions after the fix - no more errors.
+- **Manual validation against real content** (Task 11 / Gate 3): 3 real questions against `finkok-manual`, all returned topically correct top-3 chunks at ~0.91-0.92 cosine score (e.g. "¿Qué cabeceras requiere el login?" → the actual headers table). Index count unchanged (467) - confirmed retrieval doesn't mutate the index. Blank-question 400 still enforced end-to-end.
+
+### Files Modified
+- `backend/pom.xml`, `mcp-knowledge-server/pom.xml` - java.version 17->21.
+- `embedding-service/` - new (requirements.txt, app/main.py, Dockerfile, docker-compose.yml).
+- `mcp-knowledge-server/src/main/java/.../embedding/` - new (QueryEmbeddingProvider, HttpQueryEmbeddingProvider).
+- `mcp-knowledge-server/src/main/java/.../repository/OpenSearchKnnRepository.java` - new; `StubOpenSearchRepository.java` - deleted (superseded).
+- `mcp-knowledge-server/src/main/java/.../service/KnowledgeSearchService.java` - rewired to real dependencies.
+- `.claude/epcc-features.json` - F01 deviation resolved, F03 verified with evidence.
+
+### Deviations (logged in epcc-features.json)
+Java HttpClient connection-reuse/h2c-upgrade issue against uvicorn - see "Bug found and fixed" above. Not a plan deviation exactly (the plan didn't specify HTTP client details) but worth flagging as a real gotcha for anyone else building a Java client against a Python/uvicorn sidecar.
+
+### Checkpoint Commit
+Still not committed - repo has 0 commits after F00, F01, F03. Should raise this with the user soon; a lot of verified work is sitting uncommitted.
+
+### Handoff Notes
+**Resume at**: F02 (Contracts, skipped) or F04 (MCP Client in Spring) - user's call.
+**Next action**: ask user whether to backfill F02 or continue to F04.
+**Blockers**: None. `embedding-service` (Docker), `opensearch-node` (Docker) both running; `mcp-knowledge-server` stopped after validation (restart via `OPENSEARCH_PASSWORD='...' mvn spring-boot:run` with JAVA_HOME set to the 21 JDK).
+
+### Git State
+- `aloChatDue`: still 0 commits. All of backend/, mcp-knowledge-server/, web-app/, embedding-service/, docs/ untracked.
+
+### Next Session
+Confirm F02 vs F04 with user; consider prompting for a first commit given the amount of verified, uncommitted work.
+
+---
+
+## Session 6: CODE F02 (backfilled) — 2026-09-02
+
+### Summary
+User chose: backfill F02, then commit, then F04. Wrote docs/contracts.md documenting the actual F01/F03 wire shapes (not aspirational design) plus DTO serialization tests in both modules.
+
+### Feature Progress
+- F02: verified (2/2 subtasks complete), done after F03 by explicit user instruction.
+
+### Work Completed
+- `docs/contracts.md`: Web->Backend, Backend->MCP (search_knowledge), transport note (temporary REST standing in for MCP until F04), KnowledgeEngine/LlmClient interfaces, domain records. Includes an honest error-code table marking which codes are implemented (400) vs planned (502/503/504, F04/F07).
+- `backend/.../model/DtoSerializationTest.java` (3 tests): QuestionRequest deserialization, AnswerResponse exact wire shape, KnowledgeChunk round-trip.
+- `mcp-knowledge-server/.../web/DtoSerializationTest.java` (3 tests): SearchKnowledgeRequest deserialization, SearchKnowledgeResponse round-trip with full metadata, empty-chunks array shape.
+- Full suite: backend 6/6, mcp-knowledge-server 6/6, both green on JDK 21.
+
+### Files Modified
+- `docs/contracts.md` - new.
+- `backend/src/test/java/.../model/DtoSerializationTest.java` - new.
+- `mcp-knowledge-server/src/test/java/.../web/DtoSerializationTest.java` - new.
+- `.claude/epcc-features.json` - F02 verified.
+
+### Next Session
+First commit (F00+F01+F02+F03 all verified), then F04 (MCP Client in Spring).
+
+---

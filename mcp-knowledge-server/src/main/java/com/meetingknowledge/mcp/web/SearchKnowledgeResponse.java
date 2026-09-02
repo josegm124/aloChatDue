@@ -1,0 +1,9 @@
+package com.meetingknowledge.mcp.web;
+
+import com.meetingknowledge.mcp.model.KnowledgeChunk;
+
+import java.util.List;
+
+/** search_knowledge tool output (codex plan section 9). */
+public record SearchKnowledgeResponse(List<KnowledgeChunk> chunks) {
+}
