@@ -530,3 +530,67 @@ Not yet committed.
 Commit F11, then F12: full manual E2E run, README/docs/local-run.md, Definition of Done validation.
 
 ---
+
+## Session 15: CODE F12 — Etapa 1 complete — 2026-09-02
+
+### Summary
+Final feature. Wrote `README.md` and `docs/local-run.md`, then literally followed the documented steps from a cold process start (not from memory) to prove they actually work, finishing with a real browser E2E test. Validated all 28 Definition of Done items (codex plan §35) against concrete evidence accumulated across this session's 15 sessions. **Etapa 1 is complete: 13/13 features verified.**
+
+### Feature Progress
+- F12: verified (1/1 subtask). **All 13 features (F00–F12) now verified.**
+
+### Work Completed
+- **`README.md`** (new, repo root): architecture diagram, component table, pointers to `docs/local-run.md`/`contracts.md`/`current-rag-discovery.md`/`latency-report.md`, an honest "what's real vs. stubbed" section (temporary MCP transport, no chunk-window expansion), and explicit out-of-scope list.
+- **`docs/local-run.md`** (new): exact, numbered commands for all 5 components (OpenSearch+restore, embedding-service, MCP, backend, web-app), a verification command after each step, a stop/cleanup section, the 4 test-suite invocation commands (default + 3 live-infra tests), and a troubleshooting section covering the real issues hit this session (Java version, dependency health, CORS).
+- **Full E2E run, literally following the doc**: started all 5 components from a cold process state (OpenSearch/embedding-service were already running persistently; MCP/backend/web-app started fresh), running every documented verification `curl` command in sequence and confirming each matched what the doc promised - not assumed from memory of earlier sessions. Finished with a Puppeteer browser test: real question → loading state → full grounded streamed answer about invoicing an order, citing real manual content, zero console errors besides a harmless missing favicon.
+- **Definition of Done validated, all 28 items** (codex plan §35):
+
+| # | Item | Status | Evidence |
+|---|---|---|---|
+| 1 | Web App corre localmente | ✅ | This session's final E2E run |
+| 2 | Tiene input manual | ✅ | `QuestionForm` |
+| 3 | Acepta una pregunta por petición | ✅ | `QuestionRequest(String question)`, no batching anywhere |
+| 4 | Spring Boot recibe la pregunta | ✅ | `QuestionController` |
+| 5 | Existe KnowledgeEngine | ✅ | `DefaultKnowledgeEngine` |
+| 6 | Spring NO consulta OpenSearch directamente | ✅ | Only via MCP; `McpKnowledgeRetrieverTest` |
+| 7 | Existe un MCP Server independiente | ✅ | `mcp-knowledge-server/` separate process/module |
+| 8 | Spring consume el MCP como cliente | ✅ | `McpKnowledgeRetriever` |
+| 9 | MCP expone `search_knowledge` o equivalente | ✅ | `POST /tools/search_knowledge` |
+| 10 | MCP consulta el OpenSearch existente | ✅ | `OpenSearchKnnRepository` against `finkok-manual` |
+| 11 | Query semántica usa el mismo mecanismo de embeddings | ✅ | Verified against real source (F00); embedding-service reproduces it |
+| 12 | MCP devuelve chunks relevantes | ✅ | Real scores ~0.91-0.92 across many test questions |
+| 13 | KnowledgeEngine construye contexto | ✅ | `RetrievedContext` + `RealPromptBuilder` |
+| 14 | Existe un LlmClient desacoplado del proveedor | ✅ | Interface + `FakeLlmClient`/`AnthropicLlmClient` via `LLM_PROVIDER` |
+| 15 | Existe al menos un provider real funcional | ✅ | `AnthropicLlmClient`, `claude-sonnet-5` |
+| 16 | El LLM genera una respuesta usando los chunks | ✅ | Repeatedly demonstrated, grounded + honest about gaps (F10 Caso E) |
+| 17 | La Web App muestra la respuesta | ✅ | `AnswerPanel` |
+| 18 | Streaming: la Web muestra incrementalmente | ✅ | F09, MutationObserver proof (34 growing DOM states) |
+| 19 | Errores de OpenSearch/MCP/LLM se manejan | ✅ | F10, all 6 cases with real induced failures |
+| 20 | No hay secretos hardcodeados | ✅ | All via env vars; `.env` gitignored, verified before every write |
+| 21 | Existen métricas de latencia | ✅ | F11, `docs/latency-report.md` |
+| 22 | Existen pruebas unitarias esenciales | ✅ | 23 backend + 6 MCP tests |
+| 23 | Prueba de integración backend → MCP | ✅ | `McpKnowledgeRetrieverTest` + `QuestionControllerLiveIntegrationTest` |
+| 24 | Prueba E2E manual documentada | ✅ | This session |
+| 25 | README con instrucciones exactas | ✅ | `README.md` + `docs/local-run.md`, followed literally and confirmed working |
+| 26 | No se implementó audio/STT/question detection | ✅ | Correctly untouched |
+| 27 | Cambiar LLM_PROVIDER no reescribe KnowledgeEngine | ✅ | `@ConditionalOnProperty` bean swap |
+| 28 | Mover OpenSearch a cloud no cambia el contrato Web App | ✅ | Web App only knows `/api/questions[/stream]`; `OPENSEARCH_URL` is MCP-internal config |
+
+### Files Modified
+- `README.md` - new.
+- `docs/local-run.md` - new.
+- `.claude/epcc-features.json` - F12 verified; **all 13 features now verified**.
+
+### Checkpoint Commit
+Not yet committed.
+
+### Handoff Notes
+**Etapa 1 is done.** Next real milestone is Etapa 2 (voice input) per the original codex plan §41-42 — out of scope for this session unless the user asks to start it. Housekeeping worth flagging: `mcp-knowledge-server`'s transport is still a temporary REST stand-in for real MCP Streamable HTTP (documented, not hidden); revisit if the MCP is ever meant to serve other clients per plan §37.
+
+### Git State
+- `aloChatDue`: 9 commits after this session's final commit.
+
+### Next Session
+Whatever the user wants next — Etapa 2, or hardening/cleanup of Etapa 1 (e.g. real MCP transport, chunk-window expansion, moving `embedding-service` toward the AWS Lambda target discussed earlier).
+
+---

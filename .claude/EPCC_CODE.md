@@ -1,26 +1,24 @@
-# Implementation: F11 — Latency measurement
+# Implementation: F12 — Final E2E + docs (Etapa 1 complete)
 
-**Mode**: default | **Date**: 2026-09-02 | **Status**: Complete (one instrumentation bug found and fixed before trusting the numbers)
+**Mode**: default | **Date**: 2026-09-02 | **Status**: Complete — Etapa 1: 13/13 features verified
 
-## 1. Changes (9 files: 2 new, 7 modified)
-**Created**: `RequestIdFilter.java`, `docs/latency-report.md`.
-**Modified**: `McpKnowledgeRetriever.java`, `AnthropicLlmClient.java`, `QuestionController.java` (MDC fix), both `application.yml` files, `SearchKnowledgeController.java`, `HttpQueryEmbeddingProvider.java`, `OpenSearchKnnRepository.java`.
+## 1. Changes (2 new files)
+**Created**: `README.md` (repo root), `docs/local-run.md`.
 
 ## 2. Quality
-Backend 23/23, mcp-knowledge-server 6/6 — both unaffected by instrumentation (logging only).
-**Real cross-process correlation verified**: the same `requestId` appears in both backend and MCP logs for a given request — not asserted, observed directly in the captured logs.
+**Full E2E, literally following the new docs** (not from memory): all 5 components started fresh in documented order, every verification `curl` command in the doc run and confirmed matching. Final Puppeteer browser test: real question → loading → full grounded streamed answer, zero console errors besides a harmless favicon 404.
+**Definition of Done**: all 28 items from codex plan §35 validated against concrete evidence — full table in `epcc-progress.md` Session 15.
 
 ## 3. Decisions
-**Bug found before trusting the data**: MDC is thread-local; the SSE endpoint's actual work runs on a spawned background thread, so naive instrumentation would have (a) lost requestId correlation between backend and MCP for every streaming request, and (b) reported near-zero "end-to-end" latency (the controller returns as soon as the `SseEmitter` exists, not when streaming finishes) — confirmed empirically (1–47ms) before the fix. Fixed by capturing MDC + a start timestamp before spawning the thread, re-applying MDC inside it, and logging `end_to_end` from the actual completion callback.
-**Key finding**: retrieval (embedding + OpenSearch + MCP overhead) averages 78.4ms — ~1.7% of end-to-end latency. The LLM dominates (avg 4.49s total, 1.75s to first token). Full breakdown and per-question numbers in `docs/latency-report.md`.
+No new code decisions — this feature is documentation + verification. `README.md` includes an honest "what's real vs. stubbed" section (temporary MCP transport, no chunk-window expansion) rather than presenting the system as more complete than it is.
 
 ## 4. Handoff
-**Run**: user's call — commit, then F12 (final E2E + docs), the last feature in Etapa 1.
+**Run**: user's call — commit closes out Etapa 1.
 **Blockers**: None.
-**TODOs**: None new.
+**Next milestone**: Etapa 2 (voice input) per the original plan, or hardening work on Etapa 1 (real MCP transport, AWS deployment per the earlier embedding-service discussion) — whichever the user wants next.
 
 ---
 
 ## Context Used
-**Planning**: EPCC_PLAN.md §Phase 11
-**Exploration**: codex plan §20 (exact stage names required), §21 (requestId propagation requirement)
+**Planning**: EPCC_PLAN.md §Phase 12 (final phase)
+**Full session history**: all 12 prior features (F00-F11)

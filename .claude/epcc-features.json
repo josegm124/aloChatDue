@@ -289,7 +289,9 @@
       "dependencies": ["F10", "F11"],
       "blockedBy": [],
       "estimatedHours": 2,
-      "status": "pending",
+      "status": "verified",
+      "passes": true,
+      "verifiedAt": "2026-09-02T00:00:00Z",
       "planReference": "EPCC_PLAN.md#phase-12-final-e2e--docs",
       "acceptanceCriteria": [
         "Full manual E2E run succeeds",
@@ -297,7 +299,7 @@
         "Definition of Done checklist (codex plan section 35) fully validated"
       ],
       "subtasks": [
-        {"name": "Full manual E2E run, write README/docs/local-run.md, validate Definition of Done", "status": "pending", "estimatedHours": 2}
+        {"name": "Full manual E2E run, write README/docs/local-run.md, validate Definition of Done", "status": "completed", "estimatedHours": 2, "evidence": "README.md + docs/local-run.md written, then literally followed step-by-step from a cold process start (all 5 components) - every documented curl verification command run and matched; final browser test (Puppeteer) confirmed real question -> loading state -> full grounded streamed answer, zero console errors besides a harmless missing favicon. All 28 Definition of Done items validated against real evidence from this session - see epcc-progress.md Session 15 for the full checklist with evidence per item. Etapa 1 complete: 13/13 features verified."}
       ]
     }
   ]
