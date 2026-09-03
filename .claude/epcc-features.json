@@ -301,6 +301,108 @@
       "subtasks": [
         {"name": "Full manual E2E run, write README/docs/local-run.md, validate Definition of Done", "status": "completed", "estimatedHours": 2, "evidence": "README.md + docs/local-run.md written, then literally followed step-by-step from a cold process start (all 5 components) - every documented curl verification command run and matched; final browser test (Puppeteer) confirmed real question -> loading state -> full grounded streamed answer, zero console errors besides a harmless missing favicon. All 28 Definition of Done items validated against real evidence from this session - see epcc-progress.md Session 15 for the full checklist with evidence per item. Etapa 1 complete: 13/13 features verified."}
       ]
+    },
+    {
+      "id": "F13",
+      "name": "SpeechToText provider abstraction (Web Speech API)",
+      "stage": "Etapa 2",
+      "priority": "P0",
+      "implementationOrder": 14,
+      "dependencies": ["F08"],
+      "blockedBy": [],
+      "estimatedHours": 2,
+      "status": "pending",
+      "planReference": "EPCC_PLAN.md#phase-a-stt-abstraction--web-speech-provider",
+      "acceptanceCriteria": [
+        "SpeechToTextProvider interface exists, independent of the concrete browser implementation",
+        "useSpeechToText hook wraps window.SpeechRecognition/webkitSpeechRecognition with start/stop and interim/final transcript callbacks",
+        "Browsers without SpeechRecognition are feature-detected and degrade gracefully - typed input keeps working",
+        "Hook's idle/listening/error state machine covered by a unit test against a mocked SpeechRecognition (no real audio needed)"
+      ],
+      "subtasks": [
+        {"name": "Define SpeechToTextProvider interface + useSpeechToText hook wrapping the browser SpeechRecognition API", "status": "pending", "estimatedHours": 1},
+        {"name": "Feature-detection and graceful degradation when unsupported", "status": "pending", "estimatedHours": 0.5},
+        {"name": "Unit test the hook's state machine with a mocked SpeechRecognition", "status": "pending", "estimatedHours": 0.5}
+      ]
+    },
+    {
+      "id": "F14",
+      "name": "Push-to-talk UI",
+      "stage": "Etapa 2",
+      "priority": "P0",
+      "implementationOrder": 15,
+      "dependencies": ["F13"],
+      "blockedBy": [],
+      "estimatedHours": 2,
+      "status": "pending",
+      "planReference": "EPCC_PLAN.md#phase-b-push-to-talk-ui",
+      "acceptanceCriteria": [
+        "Holding the mic button starts listening; releasing (mouseup/touchend/mouseleave) stops it and takes the final transcript",
+        "The transcript flows into QuestionForm's existing question state and submits through the existing, unchanged handleSubmit/askQuestionStream path",
+        "UI shows idle / requesting-permission / listening-with-live-interim-transcript / error states"
+      ],
+      "subtasks": [
+        {"name": "MicButton component: press-and-hold starts, release/mouse-leave stops", "status": "pending", "estimatedHours": 1},
+        {"name": "Wire final transcript into QuestionForm's existing question state and submit path", "status": "pending", "estimatedHours": 0.5},
+        {"name": "Visual states: idle/requesting-permission/listening (live interim transcript)/error", "status": "pending", "estimatedHours": 0.5}
+      ]
+    },
+    {
+      "id": "F15",
+      "name": "Mic permission + STT error handling",
+      "stage": "Etapa 2",
+      "priority": "P0",
+      "implementationOrder": 16,
+      "dependencies": ["F14"],
+      "blockedBy": [],
+      "estimatedHours": 1,
+      "status": "pending",
+      "planReference": "EPCC_PLAN.md#phase-c-permissions--error-handling",
+      "acceptanceCriteria": [
+        "Mic permission denial shows a clean, friendly Spanish message, not a raw browser error",
+        "'No speech detected' and browser API network errors are mapped to friendly messages, same pattern as ApiClient.ts's existing ApiError handling"
+      ],
+      "subtasks": [
+        {"name": "Handle mic permission denial, no-speech-detected, and browser API errors with friendly Spanish messages", "status": "pending", "estimatedHours": 1}
+      ]
+    },
+    {
+      "id": "F16",
+      "name": "Manual E2E verification (voice)",
+      "stage": "Etapa 2",
+      "priority": "P0",
+      "implementationOrder": 17,
+      "dependencies": ["F15"],
+      "blockedBy": [],
+      "estimatedHours": 1,
+      "status": "pending",
+      "planReference": "EPCC_PLAN.md#phase-d-manual-e2e-verification",
+      "acceptanceCriteria": [
+        "Mechanical flow (permission prompt, start/stop, error paths) verified in this session via Chrome's fake-media-stream flags",
+        "Real speech-to-question-to-streamed-answer flow verified by the user on their own machine (this session has no real microphone hardware)"
+      ],
+      "note": "Real transcription-quality verification is explicitly the user's responsibility here, not something this session can certify - flagged as a High risk in EPCC_PLAN.md, not hidden.",
+      "subtasks": [
+        {"name": "Verify mechanical flow with Chrome fake-media-stream flags; hand off real transcription test to the user", "status": "pending", "estimatedHours": 1}
+      ]
+    },
+    {
+      "id": "F17",
+      "name": "Docs update (voice)",
+      "stage": "Etapa 2",
+      "priority": "P1",
+      "implementationOrder": 18,
+      "dependencies": ["F16"],
+      "blockedBy": [],
+      "estimatedHours": 0.5,
+      "status": "pending",
+      "planReference": "EPCC_PLAN.md#phase-e-docs",
+      "acceptanceCriteria": [
+        "README.md/docs/local-run.md document the Chrome/Edge requirement, mic permission, and the future STT-swap point"
+      ],
+      "subtasks": [
+        {"name": "Update README.md/docs/local-run.md with browser requirement, mic permission, and future STT-swap note", "status": "pending", "estimatedHours": 0.5}
+      ]
     }
   ]
 }

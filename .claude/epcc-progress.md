@@ -637,3 +637,26 @@ Not yet committed.
 Commit this optimization pass, then whatever the user wants next.
 
 ---
+
+## Session 17: PLAN — Etapa 2 (voz en vivo) — 2026-09-03
+
+### Summary
+User approved the price/speed optimization pass (already committed) and asked for a plan for the "final stage" — Etapa 2, voice input. Unlike Etapa 1, there's no detailed codex source document for this stage, only a high-level sketch (`Microphone -> SpeechToText -> QuestionDetector -> sendQuestion(question)`), so two real architecture decisions had to be resolved with the user before a task breakdown was possible.
+
+### Plan Overview
+- **Decisions resolved**: STT = browser Web Speech API for now (behind a swappable `SpeechToTextProvider` abstraction, since the user explicitly wants a better/cheaper cloud STT later - not premature abstraction, direct instruction); trigger = push-to-talk (not automatic silence detection or continuous NLP question detection, both explicitly deferred as a much larger, more ambiguous problem).
+- **Total Phases**: 5 (A-E)
+- **Total Tasks**: 9
+- **Estimated Effort**: ~6.5h
+- **Critical Path**: F13 (STT abstraction) -> F14 (push-to-talk UI) -> F15 (permissions/errors) -> F16 (manual E2E) -> F17 (docs)
+- **Flagged risk, not hidden**: this session's environment has no real microphone hardware - F16's acceptance criteria explicitly split "mechanical flow, verifiable here with Chrome's fake-media-stream flags" from "real transcription quality, the user's own hands-on test."
+
+### Feature Finalization
+- `EPCC_PLAN.md` replaced with the Etapa 2 plan (Etapa 1's plan is fully preserved in this file's own session-by-session history above, plus git commit history - not lost, just no longer the "current" plan document).
+- `epcc-features.json`: added F13-F17 (tagged `"stage": "Etapa 2"` to distinguish from F00-F12's Etapa 1 features), all dependencies chained sequentially, all subtasks <=1h.
+- Note: F00-F12's `planReference` anchors now point into the replaced EPCC_PLAN.md content and are stale - not fixed, since the authoritative record of what those features did is this file's own session logs plus git history, not the anchor text itself.
+
+### Next Session
+`/epcc-code F13` - SpeechToTextProvider abstraction + Web Speech implementation.
+
+---
