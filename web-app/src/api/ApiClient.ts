@@ -86,6 +86,12 @@ export async function askQuestionStream(question: string, callbacks: StreamCallb
       else if (event === "done") {
         callbacks.onDone();
         return;
+      } else if (event === "error") {
+        // Mid-stream failure: the response already started with 200, so there's no HTTP status
+        // to report - status -1 marks this as already-friendly text from ErrorMessages.forError,
+        // not one App.tsx should re-derive a message for from a status code.
+        callbacks.onError(new ApiError(-1, data));
+        return;
       }
     }
   }

@@ -1,5 +1,6 @@
 package com.meetingknowledge.backend.web;
 
+import com.meetingknowledge.backend.llm.LlmProviderException;
 import com.meetingknowledge.backend.retriever.McpUnavailableException;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -15,6 +16,12 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(McpUnavailableException.class)
     @ResponseStatus(HttpStatus.SERVICE_UNAVAILABLE)
     public Map<String, String> handleMcpUnavailable(McpUnavailableException e) {
-        return Map.of("error", "Knowledge base unavailable");
+        return Map.of("error", ErrorMessages.forError(e));
+    }
+
+    @ExceptionHandler(LlmProviderException.class)
+    @ResponseStatus(HttpStatus.BAD_GATEWAY)
+    public Map<String, String> handleLlmProviderFailure(LlmProviderException e) {
+        return Map.of("error", ErrorMessages.forError(e));
     }
 }

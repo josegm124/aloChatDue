@@ -38,14 +38,18 @@ public class AnthropicLlmClient implements LlmClient, StreamingLlmClient {
 
     @Override
     public LlmResponse generate(LlmRequest request) {
-        Message response = client.messages().create(buildParams(request));
+        try {
+            Message response = client.messages().create(buildParams(request));
 
-        String text = response.content().stream()
-                .flatMap(block -> block.text().stream())
-                .map(block -> block.text())
-                .collect(Collectors.joining());
+            String text = response.content().stream()
+                    .flatMap(block -> block.text().stream())
+                    .map(block -> block.text())
+                    .collect(Collectors.joining());
 
-        return new LlmResponse(text);
+            return new LlmResponse(text);
+        } catch (RuntimeException e) {
+            throw new LlmProviderException("Anthropic request failed", e);
+        }
     }
 
     @Override
@@ -57,7 +61,7 @@ public class AnthropicLlmClient implements LlmClient, StreamingLlmClient {
                     .forEach(textDelta -> listener.onDelta(textDelta.text()));
             listener.onComplete();
         } catch (RuntimeException e) {
-            listener.onError(e);
+            listener.onError(new LlmProviderException("Anthropic streaming request failed", e));
         }
     }
 

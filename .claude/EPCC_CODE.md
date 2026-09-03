@@ -1,28 +1,33 @@
-# Implementation: F09 — Streaming
+# Implementation: F10 — Resiliency
 
-**Mode**: default | **Date**: 2026-09-02 | **Status**: Complete
+**Mode**: default | **Date**: 2026-09-02 | **Status**: Complete (one real gap found and fixed)
 
-## 1. Changes (10 files: 6 new, 4 modified)
-**Created (backend)**: `AnswerStreamListener`, `StreamingLlmClient`, `StreamingKnowledgeEngine`, `QuestionControllerStreamLiveIntegrationTest`.
-**Modified (backend)**: `DefaultKnowledgeEngine` (implements streaming + fallback), `FakeLlmClient`/`AnthropicLlmClient` (implement `StreamingLlmClient`), `QuestionController` (`/api/questions/stream`), `DefaultKnowledgeEngineTest` (+3 tests).
-**Modified (web-app)**: `ApiClient.ts` (`askQuestionStream`), `App.tsx`, `AnswerPanel.tsx`, `types.ts` (`streaming` status).
+## 1. Changes (8 files: 4 new, 4 modified)
+**Created**: `LlmProviderException.java`, `ErrorMessages.java`, `GlobalExceptionHandlerTest.java`.
+**Modified**: `AnthropicLlmClient.java` (error wrapping), `GlobalExceptionHandler.java` (502 mapping), `QuestionController.java` (SSE error event), `ApiClient.ts`/`App.tsx` (handle SSE error).
 
 ## 2. Quality
-**Backend**: default suite 21/21 (no infra). `QuestionControllerStreamLiveIntegrationTest` (new, line-by-line SSE read, not buffered) 1/1 against live infra.
-**Real browser verification**: raw curl confirmed 4 genuinely separate delta frames. Puppeteer + `MutationObserver` against real Claude streaming captured 34 distinct growing-length DOM states over ~1s — conclusive proof of incremental rendering. (The fake-provider run showed only 2 DOM states due to React 18 batching same-tick updates at near-zero localhost latency — a timing artifact of the zero-latency fake, not a bug; the protocol itself was already confirmed correct via curl's 4 separate frames.)
+**Unit**: `GlobalExceptionHandlerTest` (2 tests) — correct HTTP status, no leaked exception detail. Backend default suite: 23/23.
+**Live, all 6 cases with real induced failures**:
+| Case | Action | Result |
+|---|---|---|
+| A - OpenSearch down | `docker stop` | 503 in 148ms, recovered cleanly after restart |
+| B - MCP down | `kill -9` | 503 in 9ms |
+| C - Bad API key | garbage `LLM_API_KEY` | 502, clean message, no leak |
+| D - Blank question | — | 400 (already covered) |
+| E - Irrelevant context | real out-of-scope question | Claude answered from general knowledge, explicitly flagged the question wasn't Finkok-related |
+| F - Long question | 2545 chars | single request, 200 in 1.3s |
 
 ## 3. Decisions
-**Callback interfaces, not `Publisher<T>`**: avoids adding WebFlux/Reactor for this alone; maps directly onto Spring MVC's `SseEmitter`.
-**Fallback, not a duplicate engine**: `DefaultKnowledgeEngine.answerStream()` delegates to `StreamingLlmClient` when available, else sends the full answer as one delta + complete — exactly what codex plan §8 asks for.
-**Web app SSE parsing**: `EventSource` can't POST, so `fetch` + manual `ReadableStream` parsing was necessary.
+**Gap found before testing, not during**: `AnthropicLlmClient.generate()` had zero error handling — would have surfaced provider failures as an uncaught exception rather than the plan's required 502. Fixed with `LlmProviderException` + a shared `ErrorMessages` helper reused by both the JSON error body (non-streaming) and the SSE `error` event (streaming) — one source of truth for user-facing error text.
 
 ## 4. Handoff
-**Run**: user's call — commit, then F10 (resiliency).
+**Run**: user's call — commit, then F11 (latency measurement).
 **Blockers**: None.
 **TODOs**: None new.
 
 ---
 
 ## Context Used
-**Planning**: EPCC_PLAN.md §Phase 9 (Gate 9)
-**Skill**: `claude-api` Java streaming doc (`client.messages().createStreaming(...)`, `RawMessageStreamEvent`, `contentBlockDelta()`)
+**Planning**: EPCC_PLAN.md §Phase 10 (resiliency matrix)
+**Exploration**: codex plan §18 (insufficient-context behavior), §19 (error code table)

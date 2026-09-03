@@ -75,6 +75,11 @@ public class QuestionController {
 
             @Override
             public void onError(Throwable error) {
+                try {
+                    emitter.send(SseEmitter.event().name("error").data(ErrorMessages.forError(error)));
+                } catch (IOException ignored) {
+                    // client already gone - fall through to complete the emitter below regardless
+                }
                 emitter.completeWithError(error);
             }
         });

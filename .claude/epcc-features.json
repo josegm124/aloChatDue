@@ -247,13 +247,16 @@
       "dependencies": ["F09"],
       "blockedBy": [],
       "estimatedHours": 1.5,
-      "status": "pending",
+      "status": "verified",
+      "passes": true,
+      "verifiedAt": "2026-09-02T00:00:00Z",
       "planReference": "EPCC_PLAN.md#phase-10-resiliency",
       "acceptanceCriteria": [
         "Manual matrix passes: OpenSearch down, MCP down, bad API key, empty question, 0 chunks, long question -> all produce controlled errors, no hangs"
       ],
+      "note": "Found and fixed a real gap while building this: AnthropicLlmClient.generate() had no error handling at all - a provider failure (e.g. bad API key) would have propagated as an uncaught exception (generic 500, no clean message) instead of the plan's required 502. Added LlmProviderException + GlobalExceptionHandler mapping + a shared ErrorMessages helper reused by the SSE error event.",
       "subtasks": [
-        {"name": "Manual resiliency test matrix (6 failure scenarios per codex plan section 32)", "status": "pending", "estimatedHours": 1.5}
+        {"name": "Manual resiliency test matrix (6 failure scenarios per codex plan section 32)", "status": "completed", "estimatedHours": 2, "evidence": "All 6 cases run against live infra, not simulated: (A) docker stop opensearch-node -> 503 in 148ms, no hang, recovered cleanly after docker start; (B) kill -9 mcp-knowledge-server -> 503 in 9ms; (C) LLM_API_KEY set to a garbage string with LLM_PROVIDER=anthropic -> 502 {\"error\":\"El proveedor de respuestas falló.\"}, no stack trace in the response body; (D) blank question -> 400 (already covered since F01, reconfirmed); (E) real out-of-scope question ('¿Cuál es la capital de Francia?') against the real index+LLM -> Claude answered from general knowledge AND explicitly flagged 'esta pregunta no está relacionada con el contexto de la reunión (Finkok/facturación)' - exactly codex plan §18's required behavior, not simulated; (F) 2545-character question -> single request, 200 in 1.3s, no splitting, no truncation error."}
       ]
     },
     {

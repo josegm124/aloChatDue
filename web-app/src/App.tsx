@@ -6,6 +6,9 @@ import { QuestionStatus } from "./types";
 
 function errorMessageFor(err: unknown): string {
   if (err instanceof ApiError) {
+    // -1: mid-stream failure - the backend already sent friendly Spanish text (ErrorMessages.forError),
+    // there's no HTTP status to re-derive a message from (the response already started with 200).
+    if (err.status === -1) return err.message;
     if (err.status === 0) return "No se pudo conectar con el servidor.";
     if (err.status === 400) return "La pregunta no es válida.";
     if (err.status === 503) return "No fue posible consultar la base de conocimiento.";

@@ -440,3 +440,49 @@ Not yet committed.
 Commit F09, then F10 (resiliency test matrix).
 
 ---
+
+## Session 13: COMMIT F09 + CODE F10 — 2026-09-02
+
+### Summary
+Committed F09 (`141fdaf`). Then F10: found and fixed a real error-handling gap (AnthropicLlmClient had zero error handling), then ran all 6 resiliency cases against live infra with real failures induced (not simulated).
+
+### Feature Progress
+- F10: verified (1/1 subtask, done at 2h vs. planned 1.5h - the extra time was the LlmProviderException fix, not in the original scope but necessary to make Caso C behave per spec).
+
+### Work Completed
+- **Gap found before testing began**: `AnthropicLlmClient.generate()` had no try/catch at all - a real provider failure (bad key, rate limit, etc.) would have propagated as an uncaught exception, likely surfacing as a generic Spring 500 rather than the plan's required 502. Fixed: `LlmProviderException` (new), both `generate()` and `generateStream()` wrap SDK exceptions into it, `GlobalExceptionHandler` maps it to 502, and a new `ErrorMessages` helper centralizes the Spanish user-facing text so both the regular JSON error body and the SSE `error` event say the same thing. Added `GlobalExceptionHandlerTest` (2 tests) asserting correct HTTP status and that no stack trace/exception details leak into the response body.
+- **SSE error event**: `QuestionController`'s `onError` now sends a proper `error` SSE event with friendly text before closing, instead of just aborting the connection. `ApiClient.askQuestionStream` parses it (`ApiError` with `status: -1` sentinel, since there's no HTTP status once a 200 stream has started); `App.tsx` displays it directly.
+- **All 6 resiliency cases run against real induced failures**, not mocks or assumptions:
+  - **A - OpenSearch down**: `docker stop opensearch-node` -> 503 in 148ms (fast, no hang). `docker start` + wait -> confirmed full recovery (real question -> real chunks again).
+  - **B - MCP down**: `kill -9` the mcp-knowledge-server process -> 503 in 9ms.
+  - **C - Bad API key**: `LLM_API_KEY` set to a garbage string, `LLM_PROVIDER=anthropic` -> 502, clean `{"error":"El proveedor de respuestas falló."}`, no leaked exception detail.
+  - **D - Blank question**: 400 (already covered repeatedly since F01).
+  - **E - Irrelevant/insufficient context**: asked "¿Cuál es la capital de Francia?" against the real Finkok index + real Claude. Claude answered from general knowledge **and explicitly said the question wasn't related to the meeting's Finkok/facturación context** - exactly the codex plan §18 behavior, produced by the real system, not asserted in a test.
+  - **F - Long question**: 2545-character question -> single request, 200 OK in 1.3s, no artificial splitting anywhere (never implemented, so trivially satisfied, but end-to-end confirmed no truncation/crash either).
+- Full backend suite re-verified: 23/23 (default, no infra).
+
+### Files Modified
+- `backend/.../llm/LlmProviderException.java` - new.
+- `backend/.../llm/AnthropicLlmClient.java` - wraps SDK exceptions in both `generate()` and `generateStream()`.
+- `backend/.../web/ErrorMessages.java` - new (shared error-message mapping).
+- `backend/.../web/GlobalExceptionHandler.java` - `LlmProviderException` -> 502.
+- `backend/.../web/QuestionController.java` - SSE `error` event before closing.
+- `backend/src/test/java/.../web/GlobalExceptionHandlerTest.java` - new (2 tests).
+- `web-app/src/api/ApiClient.ts` - handles the `error` SSE event.
+- `web-app/src/App.tsx` - displays SSE-originated error text directly.
+- `.claude/epcc-features.json` - F10 verified, gap logged as a note.
+
+### Checkpoint Commit
+Not yet committed.
+
+### Handoff Notes
+**Resume at**: F11 (latency measurement) next, then F12 (final E2E + docs) closes out Etapa 1.
+**Blockers**: None.
+
+### Git State
+- `aloChatDue`: 7 commits. F10's changes uncommitted.
+
+### Next Session
+Commit F10, then F11 (latency instrumentation + measurement table).
+
+---
