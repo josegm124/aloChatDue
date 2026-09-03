@@ -151,14 +151,19 @@
       "dependencies": ["F05"],
       "blockedBy": [],
       "estimatedHours": 2,
-      "status": "pending",
+      "status": "verified",
+      "passes": true,
+      "verifiedAt": "2026-09-02T00:00:00Z",
       "planReference": "EPCC_PLAN.md#phase-6-promptbuilder",
       "acceptanceCriteria": [
         "Gate 6: prompt construction does not depend on a specific LLM provider"
       ],
+      "deviations": [
+        "Regression found via F05's live integration test (not a unit test): swapping StubPromptBuilder for RealPromptBuilder silently broke FakeLlmClient, which parsed a 'CHUNKS: N' debug line that only StubPromptBuilder emitted - RealPromptBuilder's real format has no such line, so FakeLlmClient always reported 0 chunks regardless of actual retrieval. Fixed by counting RealPromptBuilder's actual '[N]' chunk markers via regex instead, and added FakeLlmClientTest to lock the contract in going forward. Also added a pom.xml surefire exclude for **/*LiveIntegrationTest.java so the default `mvn test` doesn't require live infra (run explicitly via -Dtest=ClassName)."
+      ],
       "subtasks": [
-        {"name": "Implement PromptBuilder per codex plan section 15 (direct answer first, Spanish-aware, insufficient-context handling)", "status": "pending", "estimatedHours": 1},
-        {"name": "Unit tests: 1 chunk / many chunks / 0 chunks / large chunks / long question", "status": "pending", "estimatedHours": 1}
+        {"name": "Implement PromptBuilder per codex plan section 15 (direct answer first, Spanish-aware, insufficient-context handling)", "status": "completed", "estimatedHours": 1, "evidence": "RealPromptBuilder replaces StubPromptBuilder; SYSTEM/CONTEXT/QUESTION structure, explicit no-context marker, language-matching instruction"},
+        {"name": "Unit tests: 1 chunk / many chunks / 0 chunks / large chunks / long question", "status": "completed", "estimatedHours": 1, "evidence": "RealPromptBuilderTest 6/6 (all 5 required cases plus a system-instructions check); FakeLlmClientTest 2/2 added after finding the regression; QuestionControllerLiveIntegrationTest re-verified green with live infra after the fix"}
       ]
     },
     {

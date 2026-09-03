@@ -279,3 +279,41 @@ Not yet committed - F05's one new test file pending.
 Confirm with user: commit F05 now vs. bundle with F06.
 
 ---
+
+## Session 9: COMMIT F05 + CODE F06 — 2026-09-02
+
+### Summary
+Committed F05 (`c92987c`). Then F06: real `PromptBuilder` per codex plan §15. This caught a genuine regression - swapping the prompt format broke `FakeLlmClient`'s chunk-count parsing, and F05's live integration test caught it (a unit test wouldn't have, since `FakeLlmClient` and `RealPromptBuilder` were never tested together before). Fixed properly, locked in with a new unit test, and fixed a related test-hygiene gap: the live integration test needed excluding from the default `mvn test` run.
+
+### Feature Progress
+- F06: verified (2/2 subtasks complete, plus one regression found-and-fixed along the way).
+
+### Work Completed
+- **`RealPromptBuilder`** (replaces `StubPromptBuilder`, deleted): SYSTEM/CONTEXT/QUESTION structure per codex plan §15 verbatim (direct-answer-first, use-context-as-source-of-truth, no-inventing, explicit-if-insufficient, language-matching, meeting-readable-length). Empty context renders an explicit marker string rather than an empty section (plan §18).
+- **`RealPromptBuilderTest`** (6 tests): 1 chunk, several chunks (numbered), 0 chunks (explicit marker), large chunk text not truncated, long question not truncated, system instructions present.
+- **Regression found**: `FakeLlmClient` used to parse a `"CHUNKS: N"` line that only `StubPromptBuilder` ever emitted - `RealPromptBuilder`'s actual format has no such line, so after the swap `FakeLlmClient` silently always reported 0 chunks. `QuestionControllerLiveIntegrationTest` (F05, run against real live infra) caught this immediately: real question → `{"answer":"Context received: 0 chunks"}` when it should have been 3. **No unit test would have caught this** - it only surfaced because the two "fake" pieces (FakeLlmClient + RealPromptBuilder) were exercised together against real data.
+- **Fix**: `FakeLlmClient` now counts `RealPromptBuilder`'s actual `[N]` chunk markers via regex instead of a dedicated debug line. Added `FakeLlmClientTest` (2 tests, using the real `RealPromptBuilder` - not a mock) to lock this contract in.
+- **Test hygiene fix**: `backend/pom.xml` now excludes `**/*LiveIntegrationTest.java` from the default surefire run (`mvn test`) - that test requires live infra (opensearch-node + embedding-service + mcp-knowledge-server) and was failing the default build once MCP was stopped. Run explicitly via `mvn test -Dtest=QuestionControllerLiveIntegrationTest`. Verified both modes: default `mvn test` → 18/18 without any infra running; explicit run with infra up → 2/2.
+
+### Files Modified
+- `backend/.../prompt/RealPromptBuilder.java` - new; `StubPromptBuilder.java` - deleted.
+- `backend/src/test/java/.../prompt/RealPromptBuilderTest.java` - new (6 tests).
+- `backend/.../llm/FakeLlmClient.java` - fixed chunk-counting logic.
+- `backend/src/test/java/.../llm/FakeLlmClientTest.java` - new (2 tests).
+- `backend/pom.xml` - surefire exclude for `*LiveIntegrationTest.java`.
+- `.claude/epcc-features.json` - F06 verified, regression logged as a deviation.
+
+### Checkpoint Commit
+Not yet committed.
+
+### Handoff Notes
+**Resume at**: F07 (real LLM adapter) - blocked on Anthropic API key - or F08 (Web App wiring, can run in parallel per the plan).
+**Blockers**: F07 still needs the Anthropic API key from the user.
+
+### Git State
+- `aloChatDue`: 3 commits. F06's changes uncommitted.
+
+### Next Session
+Confirm with user: commit F06, then pick F08 (doesn't need the API key) while F07 waits.
+
+---
