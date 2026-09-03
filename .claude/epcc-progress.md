@@ -247,3 +247,35 @@ Not yet committed (F04's changes + the tsbuildinfo cleanup are staged/pending). 
 Confirm with user: commit F04 now, or continue to F05 first.
 
 ---
+
+## Session 8: COMMIT + CODE F05 — 2026-09-02
+
+### Summary
+Committed F04 (`63f8d06`). Then F05: `DefaultKnowledgeEngine`/`FakeLlmClient` already existed since F01, so the real remaining work was the automated live-infra integration test Gate 5 actually asks for (F04's automated tests used a fake MCP; F04's real-chain proof was manual curl only).
+
+### Feature Progress
+- F05: verified (2/2 subtasks complete, first subtask essentially free since F01 already built it).
+
+### Work Completed
+- **Commit `63f8d06`**: F04 (McpKnowledgeRetriever, GlobalExceptionHandler, 4 tests) + tsbuildinfo cleanup, 12 files.
+- **`QuestionControllerLiveIntegrationTest`** (2 tests, `@SpringBootTest` RANDOM_PORT + `TestRestTemplate`): asserts a real question through the full live chain returns 200 with a non-zero chunk count (proving retrieval actually happened, not a silent no-op), and that blank question still 400s with all live infra running. Requires opensearch-node + embedding-service (Docker) + mcp-knowledge-server (mvn) up beforehand - documented in the test's Javadoc as an infra-dependent integration test, distinct from F04's fake-MCP unit tests.
+- Ran it for real: started mcp-knowledge-server against the live stack, `mvn test` → 12/12 green, live test included.
+
+### Files Modified
+- `backend/src/test/java/.../web/QuestionControllerLiveIntegrationTest.java` - new (2 tests).
+- `.claude/epcc-features.json` - F05 verified.
+
+### Checkpoint Commit
+Not yet committed - F05's one new test file pending.
+
+### Handoff Notes
+**Resume at**: F06 (PromptBuilder) next in plan order.
+**Blockers**: None. Docker services still up; mcp-knowledge-server/backend processes stopped after verification.
+
+### Git State
+- `aloChatDue`: 2 commits (`b0743b8`, `63f8d06`). F05's new test file uncommitted.
+
+### Next Session
+Confirm with user: commit F05 now vs. bundle with F06.
+
+---

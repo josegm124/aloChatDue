@@ -130,14 +130,17 @@
       "dependencies": ["F04"],
       "blockedBy": [],
       "estimatedHours": 2,
-      "status": "pending",
+      "status": "verified",
+      "passes": true,
+      "verifiedAt": "2026-09-02T00:00:00Z",
       "planReference": "EPCC_PLAN.md#phase-5-knowledgeengine-orchestration-no-real-llm",
       "acceptanceCriteria": [
         "Gate 5: POST /api/questions triggers a real MCP/OpenSearch query and ends in an HTTP response"
       ],
+      "note": "DefaultKnowledgeEngine + FakeLlmClient already existed since F01; this feature's real remaining work was the automated live-infra integration test (F04 only had a manual curl verification plus a fake-MCP unit test).",
       "subtasks": [
-        {"name": "Implement KnowledgeEngine with FakeLlmClient ('Context received: N chunks')", "status": "pending", "estimatedHours": 1},
-        {"name": "Integration test: POST /api/questions -> real MCP/OpenSearch -> HTTP response", "status": "pending", "estimatedHours": 1}
+        {"name": "Implement KnowledgeEngine with FakeLlmClient ('Context received: N chunks')", "status": "completed", "estimatedHours": 0.2, "evidence": "Already built in F01 (DefaultKnowledgeEngine, FakeLlmClient) - no new code needed here"},
+        {"name": "Integration test: POST /api/questions -> real MCP/OpenSearch -> HTTP response", "status": "completed", "estimatedHours": 1, "evidence": "QuestionControllerLiveIntegrationTest (2 tests) against live opensearch-node+embedding-service+mcp-knowledge-server: real question -> 200 'Context received: N chunks' (N != 0, proving real retrieval); blank question -> 400. Backend mvn test: 12/12 green."}
       ]
     },
     {
