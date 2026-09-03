@@ -31,21 +31,26 @@ export function QuestionForm({ disabled, onSubmit, onMicError }: QuestionFormPro
   }
 
   return (
-    <form onSubmit={handleSubmit}>
-      <label htmlFor="question">Question</label>
+    <form className="question-form" onSubmit={handleSubmit}>
+      <label className="field-label" htmlFor="question">
+        Question
+      </label>
       <textarea
         id="question"
+        className="question-input"
         value={question}
         disabled={disabled}
         onChange={(event) => setQuestion(event.target.value)}
         onKeyDown={handleKeyDown}
       />
-      <button type="submit" disabled={disabled || question.trim() === ""}>
-        {disabled ? "Asking..." : "Ask"}
-      </button>
-      {/* Release submits directly (bypasses the textarea) - a held-and-released question goes
-          straight through the same onSubmit path typing+Ask uses. */}
-      <MicButton disabled={disabled} onTranscriptReady={submitIfNotBlank} onError={onMicError} />
+      <div className="form-actions">
+        <button type="submit" className="ask-button" disabled={disabled}>
+          {disabled ? "Asking..." : "Ask"}
+        </button>
+        {/* Release submits directly (bypasses the textarea) - a held-and-released question goes
+            straight through the same onSubmit path typing+Ask uses. */}
+        <MicButton disabled={disabled} onTranscriptReady={submitIfNotBlank} onError={onMicError} />
+      </div>
     </form>
   );
 }
