@@ -828,3 +828,82 @@ Committing now - closes out Etapa 2.
 Whatever the user wants next.
 
 ---
+
+## Session 23: Post-Etapa-2 polish — mic reliability, UI redesign, local history — 2026-09-03
+
+### Summary
+User reported the mic button sometimes needed a second press, asked for an always-clickable Ask
+button, a minimalist redesign with a specific brand palette + OpenAI-style typography, and a
+client-only Q&A history stack. All four implemented, tested, and verified against the live app.
+
+### Work Completed
+- **Mic button reliability fix** (`web-app/src/speech/WebSpeechProvider.ts`,
+  `web-app/src/speech/useSpeechToText.ts`, `web-app/src/components/MicButton.tsx`): root-caused
+  via real browser instrumentation, not guesswork. The actual bug: `MicButton.handleStart` gated
+  on `status === "listening"`, a React state value that only flips back to `"idle"` once the
+  provider's *async* `onend`/`onFinalResult` fires - a fast release-then-repress could see a
+  still-stale `"listening"` value from the *previous* press and silently no-op the new one. Fixed
+  by (1) switching mouse/touch handlers to unified Pointer Events (`onPointerDown`/`onPointerUp`/
+  `onPointerCancel`) so a single physical press can't double-fire via touch's synthetic mouse
+  event, (2) `WebSpeechProvider.start()` now defensively nulls the stale recognition's
+  `onend`/`onerror`/`onresult` and `abort()`s it before starting fresh, (3) `useSpeechToText`
+  tracks a synchronous `isActiveRef` (not React state) as the real duplicate-start guard, cleared
+  immediately in `stop()`, and (4) removed the stale `status`-based guards from `MicButton` itself
+  entirely - the hook's ref is now the single source of truth. Verified via an instrumented
+  Puppeteer script logging every pointer/recognition event with timestamps across repeated runs of
+  a rapid release-then-repress; confirmed stable (was flaky before the `stop()` fix, which
+  initially only cleared the ref async).
+- **Ask button**: `QuestionForm.tsx` no longer disables it on an empty textarea (only on
+  `disabled`/in-flight) - user asked to be able to submit whenever they choose; `submitIfNotBlank`
+  already no-ops safely on blank text.
+- **Minimalist redesign**: new `web-app/src/App.css`, palette exactly as specified - `#F4F1EA`
+  background, `#0D0D0D` text/structure, `#4A5343` accent. className hooks added across `App.tsx`,
+  `QuestionForm.tsx`, `MicButton.tsx`, `AnswerPanel.tsx`. Typography: OpenAI's own typeface
+  (Söhne) is closed-license/paid, not available via Google Fonts - used **Inter** instead (closest
+  open alternative in proportions/weight) via a Google Fonts `<link>` in `index.html`, with a
+  distinct type scale for titles (`.app-title`: 1.75rem/600/-0.02em), subtitles (uppercase
+  small-caps labels: 0.75rem/600/0.08em), and body text (1.0625rem/400/1.65 line-height).
+- **Local Q&A history stack** (`web-app/src/history/useAnswerHistory.ts`,
+  `web-app/src/components/AnswerHistory.tsx`): every completed answer is pushed (newest first,
+  capped at 50) to `localStorage` only - never sent to the backend. Renders as a card stack below
+  the answer panel with question, answer, timestamp, and a "Borrar" (clear) action. Hidden
+  entirely when empty.
+
+### Quality Gates
+- `npm test` (Vitest): 22/22 passing (5 new: 1 duplicate-start regression on `useSpeechToText`, 4
+  on the new `useAnswerHistory` hook - persistence, load-on-mount, clear, corrupt-JSON recovery).
+- `npx tsc --noEmit`: clean.
+- Real headless-Chrome (Puppeteer) verification: computed-style palette check; Ask enabled with
+  empty input; single press reliably reaches `aria-pressed="true"` with cursor jitter mid-hold;
+  rapid release+repress reliably reaches `listening=true` (3 consecutive stable runs); **full
+  history flow against the live backend/MCP/OpenSearch/Claude Haiku stack** - asked two real
+  questions, confirmed the stack grows newest-first, survives a page reload via `localStorage`,
+  and "Borrar" clears both state and storage. Zero console errors besides the known harmless
+  favicon 404.
+- One test-script false alarm caught and corrected mid-session (not an app bug): an ad-hoc
+  Puppeteer mock of `SpeechRecognition.stop()` snapshotted `this.onend` early instead of
+  re-reading it at fire time, so the defensive-abort fix looked like it was failing until the mock
+  was corrected to match real DOM `on*`-handler dispatch semantics (current value read at dispatch
+  time, not capture time).
+
+### Files Modified
+- `web-app/src/speech/WebSpeechProvider.ts`, `web-app/src/speech/useSpeechToText.ts`,
+  `web-app/src/components/MicButton.tsx` - mic reliability fix.
+- `web-app/src/components/QuestionForm.tsx` - Ask button always clickable.
+- `web-app/src/App.css` (new), `web-app/index.html`, `web-app/src/App.tsx`,
+  `web-app/src/components/AnswerPanel.tsx` - minimalist redesign + typography.
+- `web-app/src/history/useAnswerHistory.ts` (new), `web-app/src/components/AnswerHistory.tsx`
+  (new), `web-app/src/App.tsx` - local Q&A history stack.
+- `web-app/src/components/MicButton.test.tsx`, `web-app/src/speech/useSpeechToText.test.ts`,
+  `web-app/src/history/useAnswerHistory.test.ts` (new) - test coverage for the above.
+
+### Handoff Notes
+Not tracked as new F-numbered features (ad-hoc post-Etapa-2 requests, not a formal plan) - logged
+here for continuity instead. User asked to close the session here for today after this work; a
+GitHub remote (`https://github.com/josegm124/aloChatDue.git`) was added and the branch pushed as
+`main` per explicit instruction.
+
+### Next Session
+Whatever the user wants next.
+
+---
