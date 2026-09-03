@@ -2,7 +2,11 @@
   "_planApproved": true,
   "_planApprovedAt": "2026-09-02T00:00:00Z",
   "_warning": "Feature definitions are IMMUTABLE after planning approval.",
-  "_modifiableFields": ["passes", "status", "subtasks[].status"],
+  "_modifiableFields": [
+    "passes",
+    "status",
+    "subtasks[].status"
+  ],
   "planReference": "EPCC_PLAN.md",
   "sourceDocument": "~/Downloads/etapa-1-plan-desarrollo-codex.md",
   "features": [
@@ -23,8 +27,16 @@
         "Gate 0 answerable: query embedding mechanism, index, retrieved fields, semantic search method, OpenSearch auth"
       ],
       "subtasks": [
-        {"name": "Write docs/current-rag-discovery.md from EPCC_EXPLORE.md findings", "status": "completed", "estimatedHours": 0.5},
-        {"name": "Confirm Gate 0 answered", "status": "completed", "estimatedHours": 0.5}
+        {
+          "name": "Write docs/current-rag-discovery.md from EPCC_EXPLORE.md findings",
+          "status": "completed",
+          "estimatedHours": 0.5
+        },
+        {
+          "name": "Confirm Gate 0 answered",
+          "status": "completed",
+          "estimatedHours": 0.5
+        }
       ]
     },
     {
@@ -32,7 +44,9 @@
       "name": "Skeleton (web-app / backend / mcp-knowledge-server)",
       "priority": "P0",
       "implementationOrder": 2,
-      "dependencies": ["F00"],
+      "dependencies": [
+        "F00"
+      ],
       "blockedBy": [],
       "estimatedHours": 4,
       "status": "verified",
@@ -47,9 +61,24 @@
         "mcp-knowledge-server exposes a temporary REST endpoint (POST /tools/search_knowledge) standing in for real MCP Streamable HTTP transport, which is built in F04. SearchKnowledgeTool itself is transport-agnostic per plan section 10, so swapping the transport later touches only the web layer."
       ],
       "subtasks": [
-        {"name": "Scaffold backend/ (Spring Boot, Java 17, Maven) with QuestionController/KnowledgeEngine/KnowledgeRetriever/PromptBuilder/LlmClient stubs", "status": "completed", "estimatedHours": 2, "evidence": "mvn test: 3/3 passing; POST /api/questions manually verified (200 with {\"answer\":\"Context received: 0 chunks\"}, 400 on blank question)"},
-        {"name": "Scaffold mcp-knowledge-server/ (temporary REST transport; SearchKnowledgeTool transport-agnostic) with SearchKnowledgeTool/KnowledgeSearchService/OpenSearchRepository stubs", "status": "completed", "estimatedHours": 1.5, "evidence": "mvn test: 3/3 passing (context load + SearchKnowledgeTool delegation/validation tests)"},
-        {"name": "Scaffold web-app/ (React+TS+Vite) with QuestionForm/AnswerPanel/ApiClient", "status": "completed", "estimatedHours": 0.5, "evidence": "npm run build (tsc -b + vite build) succeeds; npm run dev serves 200 on :5173"}
+        {
+          "name": "Scaffold backend/ (Spring Boot, Java 17, Maven) with QuestionController/KnowledgeEngine/KnowledgeRetriever/PromptBuilder/LlmClient stubs",
+          "status": "completed",
+          "estimatedHours": 2,
+          "evidence": "mvn test: 3/3 passing; POST /api/questions manually verified (200 with {\"answer\":\"Context received: 0 chunks\"}, 400 on blank question)"
+        },
+        {
+          "name": "Scaffold mcp-knowledge-server/ (temporary REST transport; SearchKnowledgeTool transport-agnostic) with SearchKnowledgeTool/KnowledgeSearchService/OpenSearchRepository stubs",
+          "status": "completed",
+          "estimatedHours": 1.5,
+          "evidence": "mvn test: 3/3 passing (context load + SearchKnowledgeTool delegation/validation tests)"
+        },
+        {
+          "name": "Scaffold web-app/ (React+TS+Vite) with QuestionForm/AnswerPanel/ApiClient",
+          "status": "completed",
+          "estimatedHours": 0.5,
+          "evidence": "npm run build (tsc -b + vite build) succeeds; npm run dev serves 200 on :5173"
+        }
       ]
     },
     {
@@ -57,7 +86,9 @@
       "name": "Contracts",
       "priority": "P0",
       "implementationOrder": 3,
-      "dependencies": ["F01"],
+      "dependencies": [
+        "F01"
+      ],
       "blockedBy": [],
       "estimatedHours": 2,
       "status": "verified",
@@ -69,8 +100,18 @@
       ],
       "note": "Done after F03 (was skipped, then backfilled per user instruction) - docs/contracts.md documents what F01/F03 actually built, not aspirational design.",
       "subtasks": [
-        {"name": "Write docs/contracts.md (Web->Backend, Backend->MCP, MCP result, KnowledgeEngine/LlmClient interfaces, errors, streaming)", "status": "completed", "estimatedHours": 1.5, "evidence": "docs/contracts.md written against actual F01/F03 code, including the temporary-transport note and unimplemented-error-code table"},
-        {"name": "Add serialization tests for request/response DTOs", "status": "completed", "estimatedHours": 0.5, "evidence": "backend: DtoSerializationTest 3/3; mcp-knowledge-server: DtoSerializationTest 3/3 - both green"}
+        {
+          "name": "Write docs/contracts.md (Web->Backend, Backend->MCP, MCP result, KnowledgeEngine/LlmClient interfaces, errors, streaming)",
+          "status": "completed",
+          "estimatedHours": 1.5,
+          "evidence": "docs/contracts.md written against actual F01/F03 code, including the temporary-transport note and unimplemented-error-code table"
+        },
+        {
+          "name": "Add serialization tests for request/response DTOs",
+          "status": "completed",
+          "estimatedHours": 0.5,
+          "evidence": "backend: DtoSerializationTest 3/3; mcp-knowledge-server: DtoSerializationTest 3/3 - both green"
+        }
       ]
     },
     {
@@ -78,7 +119,9 @@
       "name": "MCP + OpenSearch real integration",
       "priority": "P0",
       "implementationOrder": 4,
-      "dependencies": ["F02"],
+      "dependencies": [
+        "F02"
+      ],
       "blockedBy": [],
       "estimatedHours": 6,
       "status": "verified",
@@ -94,11 +137,36 @@
         "java.net.http.HttpClient with default settings drops the request body against uvicorn (plaintext HTTP/2 h2c upgrade attempt), and a shared/pooled HttpClient's reused keep-alive connection gets an EOFException on the 2nd+ call against uvicorn. Fixed by forcing HTTP_1_1 and building a fresh HttpClient per call in both HttpQueryEmbeddingProvider and OpenSearchKnnRepository - negligible overhead at one call per question."
       ],
       "subtasks": [
-        {"name": "Implement OpenSearchRepository (REST client to https://localhost:9200, basic auth from .env, exact knn query)", "status": "completed", "estimatedHours": 2, "evidence": "Real questions against finkok-manual return relevant chunks, score ~0.91-0.92, metadata intact, index count unchanged (467)"},
-        {"name": "Scaffold embedding-service/ (Python FastAPI + sentence-transformers): POST /embed, 'query: '+question -> 768-dim vector, containerized", "status": "completed", "estimatedHours": 1.5, "evidence": "docker compose up -d in embedding-service/; POST /embed returns 768-dim vector; /health endpoint added"},
-        {"name": "QueryEmbeddingProvider (Java, MCP side): HTTP client calling embedding-service", "status": "completed", "estimatedHours": 1, "evidence": "HttpQueryEmbeddingProvider implemented, connection-reuse bug found and fixed (see deviations)"},
-        {"name": "Wire KnowledgeSearchService, expose search_knowledge(question) MCP tool", "status": "completed", "estimatedHours": 1, "evidence": "POST /tools/search_knowledge end-to-end: embeds question, queries OpenSearch, returns chunks; 400 on blank question preserved"},
-        {"name": "Manual test against known-answer questions from finkok-manual", "status": "completed", "estimatedHours": 0.5, "evidence": "'¿Qué cabeceras requiere el login?' -> header-table chunks (score 0.92); '¿Cómo se crea una orden?' -> order-creation endpoint chunks (score 0.92); '¿Qué códigos de error existen?' -> error-handling section chunks (score 0.91-0.92). All semantically correct."}
+        {
+          "name": "Implement OpenSearchRepository (REST client to https://localhost:9200, basic auth from .env, exact knn query)",
+          "status": "completed",
+          "estimatedHours": 2,
+          "evidence": "Real questions against finkok-manual return relevant chunks, score ~0.91-0.92, metadata intact, index count unchanged (467)"
+        },
+        {
+          "name": "Scaffold embedding-service/ (Python FastAPI + sentence-transformers): POST /embed, 'query: '+question -> 768-dim vector, containerized",
+          "status": "completed",
+          "estimatedHours": 1.5,
+          "evidence": "docker compose up -d in embedding-service/; POST /embed returns 768-dim vector; /health endpoint added"
+        },
+        {
+          "name": "QueryEmbeddingProvider (Java, MCP side): HTTP client calling embedding-service",
+          "status": "completed",
+          "estimatedHours": 1,
+          "evidence": "HttpQueryEmbeddingProvider implemented, connection-reuse bug found and fixed (see deviations)"
+        },
+        {
+          "name": "Wire KnowledgeSearchService, expose search_knowledge(question) MCP tool",
+          "status": "completed",
+          "estimatedHours": 1,
+          "evidence": "POST /tools/search_knowledge end-to-end: embeds question, queries OpenSearch, returns chunks; 400 on blank question preserved"
+        },
+        {
+          "name": "Manual test against known-answer questions from finkok-manual",
+          "status": "completed",
+          "estimatedHours": 0.5,
+          "evidence": "'¿Qué cabeceras requiere el login?' -> header-table chunks (score 0.92); '¿Cómo se crea una orden?' -> order-creation endpoint chunks (score 0.92); '¿Qué códigos de error existen?' -> error-handling section chunks (score 0.91-0.92). All semantically correct."
+        }
       ]
     },
     {
@@ -106,7 +174,9 @@
       "name": "MCP Client in Spring",
       "priority": "P0",
       "implementationOrder": 5,
-      "dependencies": ["F03"],
+      "dependencies": [
+        "F03"
+      ],
       "blockedBy": [],
       "estimatedHours": 2,
       "status": "verified",
@@ -118,8 +188,18 @@
       ],
       "note": "Manual real E2E test (backend -> MCP -> OpenSearch, MCP-down -> 503) also incidentally satisfies most of F05's Gate 5 criteria - not marked verified yet since F05 hasn't been formally run, but worth knowing when picking F05 next.",
       "subtasks": [
-        {"name": "Implement McpKnowledgeRetriever (timeout, error mapping, requestId propagation)", "status": "completed", "estimatedHours": 1.5, "evidence": "McpUnavailableException + GlobalExceptionHandler (503), X-Request-Id header per call, fresh HttpClient per call (same pattern as F03's fix), StubKnowledgeRetriever deleted"},
-        {"name": "Integration test: Spring -> MCP -> real chunks", "status": "completed", "estimatedHours": 0.5, "evidence": "4 deterministic tests (JDK HttpServer fake MCP: success/requestId/500/connection-refused), all green; PLUS real E2E: POST /api/questions with mcp-knowledge-server+embedding-service+OpenSearch all live -> {\"answer\":\"Context received: 3 chunks\"}; MCP killed -> 503 {\"error\":\"Knowledge base unavailable\"}"}
+        {
+          "name": "Implement McpKnowledgeRetriever (timeout, error mapping, requestId propagation)",
+          "status": "completed",
+          "estimatedHours": 1.5,
+          "evidence": "McpUnavailableException + GlobalExceptionHandler (503), X-Request-Id header per call, fresh HttpClient per call (same pattern as F03's fix), StubKnowledgeRetriever deleted"
+        },
+        {
+          "name": "Integration test: Spring -> MCP -> real chunks",
+          "status": "completed",
+          "estimatedHours": 0.5,
+          "evidence": "4 deterministic tests (JDK HttpServer fake MCP: success/requestId/500/connection-refused), all green; PLUS real E2E: POST /api/questions with mcp-knowledge-server+embedding-service+OpenSearch all live -> {\"answer\":\"Context received: 3 chunks\"}; MCP killed -> 503 {\"error\":\"Knowledge base unavailable\"}"
+        }
       ]
     },
     {
@@ -127,7 +207,9 @@
       "name": "KnowledgeEngine orchestration (FakeLlmClient)",
       "priority": "P0",
       "implementationOrder": 6,
-      "dependencies": ["F04"],
+      "dependencies": [
+        "F04"
+      ],
       "blockedBy": [],
       "estimatedHours": 2,
       "status": "verified",
@@ -139,8 +221,18 @@
       ],
       "note": "DefaultKnowledgeEngine + FakeLlmClient already existed since F01; this feature's real remaining work was the automated live-infra integration test (F04 only had a manual curl verification plus a fake-MCP unit test).",
       "subtasks": [
-        {"name": "Implement KnowledgeEngine with FakeLlmClient ('Context received: N chunks')", "status": "completed", "estimatedHours": 0.2, "evidence": "Already built in F01 (DefaultKnowledgeEngine, FakeLlmClient) - no new code needed here"},
-        {"name": "Integration test: POST /api/questions -> real MCP/OpenSearch -> HTTP response", "status": "completed", "estimatedHours": 1, "evidence": "QuestionControllerLiveIntegrationTest (2 tests) against live opensearch-node+embedding-service+mcp-knowledge-server: real question -> 200 'Context received: N chunks' (N != 0, proving real retrieval); blank question -> 400. Backend mvn test: 12/12 green."}
+        {
+          "name": "Implement KnowledgeEngine with FakeLlmClient ('Context received: N chunks')",
+          "status": "completed",
+          "estimatedHours": 0.2,
+          "evidence": "Already built in F01 (DefaultKnowledgeEngine, FakeLlmClient) - no new code needed here"
+        },
+        {
+          "name": "Integration test: POST /api/questions -> real MCP/OpenSearch -> HTTP response",
+          "status": "completed",
+          "estimatedHours": 1,
+          "evidence": "QuestionControllerLiveIntegrationTest (2 tests) against live opensearch-node+embedding-service+mcp-knowledge-server: real question -> 200 'Context received: N chunks' (N != 0, proving real retrieval); blank question -> 400. Backend mvn test: 12/12 green."
+        }
       ]
     },
     {
@@ -148,7 +240,9 @@
       "name": "PromptBuilder",
       "priority": "P0",
       "implementationOrder": 7,
-      "dependencies": ["F05"],
+      "dependencies": [
+        "F05"
+      ],
       "blockedBy": [],
       "estimatedHours": 2,
       "status": "verified",
@@ -162,8 +256,18 @@
         "Regression found via F05's live integration test (not a unit test): swapping StubPromptBuilder for RealPromptBuilder silently broke FakeLlmClient, which parsed a 'CHUNKS: N' debug line that only StubPromptBuilder emitted - RealPromptBuilder's real format has no such line, so FakeLlmClient always reported 0 chunks regardless of actual retrieval. Fixed by counting RealPromptBuilder's actual '[N]' chunk markers via regex instead, and added FakeLlmClientTest to lock the contract in going forward. Also added a pom.xml surefire exclude for **/*LiveIntegrationTest.java so the default `mvn test` doesn't require live infra (run explicitly via -Dtest=ClassName)."
       ],
       "subtasks": [
-        {"name": "Implement PromptBuilder per codex plan section 15 (direct answer first, Spanish-aware, insufficient-context handling)", "status": "completed", "estimatedHours": 1, "evidence": "RealPromptBuilder replaces StubPromptBuilder; SYSTEM/CONTEXT/QUESTION structure, explicit no-context marker, language-matching instruction"},
-        {"name": "Unit tests: 1 chunk / many chunks / 0 chunks / large chunks / long question", "status": "completed", "estimatedHours": 1, "evidence": "RealPromptBuilderTest 6/6 (all 5 required cases plus a system-instructions check); FakeLlmClientTest 2/2 added after finding the regression; QuestionControllerLiveIntegrationTest re-verified green with live infra after the fix"}
+        {
+          "name": "Implement PromptBuilder per codex plan section 15 (direct answer first, Spanish-aware, insufficient-context handling)",
+          "status": "completed",
+          "estimatedHours": 1,
+          "evidence": "RealPromptBuilder replaces StubPromptBuilder; SYSTEM/CONTEXT/QUESTION structure, explicit no-context marker, language-matching instruction"
+        },
+        {
+          "name": "Unit tests: 1 chunk / many chunks / 0 chunks / large chunks / long question",
+          "status": "completed",
+          "estimatedHours": 1,
+          "evidence": "RealPromptBuilderTest 6/6 (all 5 required cases plus a system-instructions check); FakeLlmClientTest 2/2 added after finding the regression; QuestionControllerLiveIntegrationTest re-verified green with live infra after the fix"
+        }
       ]
     },
     {
@@ -171,7 +275,9 @@
       "name": "Real LLM adapter (Anthropic)",
       "priority": "P0",
       "implementationOrder": 8,
-      "dependencies": ["F06"],
+      "dependencies": [
+        "F06"
+      ],
       "blockedBy": [],
       "estimatedHours": 3,
       "status": "verified",
@@ -188,8 +294,18 @@
         "API key stored in a root .env (gitignored, confirmed via git check-ignore before writing) - never echoed in chat or committed. Loaded via `set -a; source .env; set +a` before `mvn spring-boot:run`, same pattern as OPENSEARCH_PASSWORD."
       ],
       "subtasks": [
-        {"name": "Implement AnthropicLlmClient + LlmClientFactory keyed off LLM_PROVIDER", "status": "completed", "estimatedHours": 2, "evidence": "Compiles against anthropic-java 2.34.0; default mvn test 18/18 green with FakeLlmClient active (LLM_PROVIDER unset/fake)"},
-        {"name": "E2E test: question -> retrieval -> prompt -> Claude -> grounded answer", "status": "completed", "estimatedHours": 1, "evidence": "Manual: real question -> Claude answer citing Content-Type/Accept/Authorization headers verbatim from the retrieved chunk, in Spanish, direct-answer-first, honestly flagging context ambiguity rather than inventing. Automated: QuestionControllerAnthropicLiveIntegrationTest (excluded from default suite, run explicitly with LLM_PROVIDER=anthropic set) asserts the answer is NOT the FakeLlmClient sentinel and DOES contain the real chunk's header names - 1/1 passing."}
+        {
+          "name": "Implement AnthropicLlmClient + LlmClientFactory keyed off LLM_PROVIDER",
+          "status": "completed",
+          "estimatedHours": 2,
+          "evidence": "Compiles against anthropic-java 2.34.0; default mvn test 18/18 green with FakeLlmClient active (LLM_PROVIDER unset/fake)"
+        },
+        {
+          "name": "E2E test: question -> retrieval -> prompt -> Claude -> grounded answer",
+          "status": "completed",
+          "estimatedHours": 1,
+          "evidence": "Manual: real question -> Claude answer citing Content-Type/Accept/Authorization headers verbatim from the retrieved chunk, in Spanish, direct-answer-first, honestly flagging context ambiguity rather than inventing. Automated: QuestionControllerAnthropicLiveIntegrationTest (excluded from default suite, run explicitly with LLM_PROVIDER=anthropic set) asserts the answer is NOT the FakeLlmClient sentinel and DOES contain the real chunk's header names - 1/1 passing."
+        }
       ]
     },
     {
@@ -197,7 +313,9 @@
       "name": "Web App wiring",
       "priority": "P0",
       "implementationOrder": 9,
-      "dependencies": ["F05"],
+      "dependencies": [
+        "F05"
+      ],
       "blockedBy": [],
       "estimatedHours": 2,
       "status": "verified",
@@ -212,7 +330,12 @@
         "QuestionForm now clears the input field after a successful submit (small UX improvement beyond the plan's literal wording, but directly serves 'permitir nueva pregunta')."
       ],
       "subtasks": [
-        {"name": "Connect QuestionForm/AnswerPanel to /api/questions; idle/loading/success/error states; block double-submit", "status": "completed", "estimatedHours": 2.5, "evidence": "Verified end-to-end in a real headless Chrome browser (Puppeteer) driving the actual running app against live backend+MCP+OpenSearch+embedding-service, not mocks: idle placeholder shown; Enter submits and shows loading with button disabled; real answer with non-zero chunk count displayed; field clears and button re-enables after success; rapid double-click during loading doesn't crash and only the intended new request completes; error path independently verified against the pre-CORS-fix state (showed 'No se pudo conectar con el servidor.'); no console errors besides a harmless missing favicon.ico. npm run build clean."}
+        {
+          "name": "Connect QuestionForm/AnswerPanel to /api/questions; idle/loading/success/error states; block double-submit",
+          "status": "completed",
+          "estimatedHours": 2.5,
+          "evidence": "Verified end-to-end in a real headless Chrome browser (Puppeteer) driving the actual running app against live backend+MCP+OpenSearch+embedding-service, not mocks: idle placeholder shown; Enter submits and shows loading with button disabled; real answer with non-zero chunk count displayed; field clears and button re-enables after success; rapid double-click during loading doesn't crash and only the intended new request completes; error path independently verified against the pre-CORS-fix state (showed 'No se pudo conectar con el servidor.'); no console errors besides a harmless missing favicon.ico. npm run build clean."
+        }
       ]
     },
     {
@@ -220,7 +343,9 @@
       "name": "Streaming",
       "priority": "P1",
       "implementationOrder": 10,
-      "dependencies": ["F07"],
+      "dependencies": [
+        "F07"
+      ],
       "blockedBy": [],
       "estimatedHours": 3,
       "status": "verified",
@@ -235,8 +360,18 @@
         "EventSource (browser built-in SSE client) can't send a POST body, so the web-app parses the text/event-stream response manually via fetch + ReadableStream - documented in ApiClient.ts."
       ],
       "subtasks": [
-        {"name": "Add /api/questions/stream (SSE), wire Claude streaming if supported", "status": "completed", "estimatedHours": 2, "evidence": "AnswerStreamListener/StreamingLlmClient/StreamingKnowledgeEngine added; DefaultKnowledgeEngine.answerStream() delegates to StreamingLlmClient when available, else sends the full answer as one delta (plan section 8 fallback - no duplicated engine); FakeLlmClient streams word-by-word, AnthropicLlmClient uses client.messages().createStreaming(); QuestionController exposes POST /api/questions/stream (SseEmitter, start/delta*/done). Verified via raw curl (4 distinct delta events + done) and an automated QuestionControllerStreamLiveIntegrationTest reading the stream line-by-line (not buffered) - 1/1 passing. Backend default suite 21/21 (5 new DefaultKnowledgeEngine streaming/fallback/error unit tests)."},
-        {"name": "Web App consumes SSE, renders deltas incrementally", "status": "completed", "estimatedHours": 1, "evidence": "ApiClient.askQuestionStream (fetch+ReadableStream, manual SSE frame parsing); App.tsx adds a 'streaming' QuestionStatus, accumulates deltas live; AnswerPanel renders the growing streamingText. Verified in a real headless-Chrome browser: with FakeLlmClient the SSE wire format showed 4 real delta events (curl-confirmed) though React batched same-tick updates into one paint at localhost's near-zero latency; with real Claude streaming, a MutationObserver captured 34 distinct growing-length DOM states over ~1s - genuine incremental rendering visually confirmed, not just protocol-level."}
+        {
+          "name": "Add /api/questions/stream (SSE), wire Claude streaming if supported",
+          "status": "completed",
+          "estimatedHours": 2,
+          "evidence": "AnswerStreamListener/StreamingLlmClient/StreamingKnowledgeEngine added; DefaultKnowledgeEngine.answerStream() delegates to StreamingLlmClient when available, else sends the full answer as one delta (plan section 8 fallback - no duplicated engine); FakeLlmClient streams word-by-word, AnthropicLlmClient uses client.messages().createStreaming(); QuestionController exposes POST /api/questions/stream (SseEmitter, start/delta*/done). Verified via raw curl (4 distinct delta events + done) and an automated QuestionControllerStreamLiveIntegrationTest reading the stream line-by-line (not buffered) - 1/1 passing. Backend default suite 21/21 (5 new DefaultKnowledgeEngine streaming/fallback/error unit tests)."
+        },
+        {
+          "name": "Web App consumes SSE, renders deltas incrementally",
+          "status": "completed",
+          "estimatedHours": 1,
+          "evidence": "ApiClient.askQuestionStream (fetch+ReadableStream, manual SSE frame parsing); App.tsx adds a 'streaming' QuestionStatus, accumulates deltas live; AnswerPanel renders the growing streamingText. Verified in a real headless-Chrome browser: with FakeLlmClient the SSE wire format showed 4 real delta events (curl-confirmed) though React batched same-tick updates into one paint at localhost's near-zero latency; with real Claude streaming, a MutationObserver captured 34 distinct growing-length DOM states over ~1s - genuine incremental rendering visually confirmed, not just protocol-level."
+        }
       ]
     },
     {
@@ -244,7 +379,9 @@
       "name": "Resiliency",
       "priority": "P1",
       "implementationOrder": 11,
-      "dependencies": ["F09"],
+      "dependencies": [
+        "F09"
+      ],
       "blockedBy": [],
       "estimatedHours": 1.5,
       "status": "verified",
@@ -256,7 +393,12 @@
       ],
       "note": "Found and fixed a real gap while building this: AnthropicLlmClient.generate() had no error handling at all - a provider failure (e.g. bad API key) would have propagated as an uncaught exception (generic 500, no clean message) instead of the plan's required 502. Added LlmProviderException + GlobalExceptionHandler mapping + a shared ErrorMessages helper reused by the SSE error event.",
       "subtasks": [
-        {"name": "Manual resiliency test matrix (6 failure scenarios per codex plan section 32)", "status": "completed", "estimatedHours": 2, "evidence": "All 6 cases run against live infra, not simulated: (A) docker stop opensearch-node -> 503 in 148ms, no hang, recovered cleanly after docker start; (B) kill -9 mcp-knowledge-server -> 503 in 9ms; (C) LLM_API_KEY set to a garbage string with LLM_PROVIDER=anthropic -> 502 {\"error\":\"El proveedor de respuestas falló.\"}, no stack trace in the response body; (D) blank question -> 400 (already covered since F01, reconfirmed); (E) real out-of-scope question ('¿Cuál es la capital de Francia?') against the real index+LLM -> Claude answered from general knowledge AND explicitly flagged 'esta pregunta no está relacionada con el contexto de la reunión (Finkok/facturación)' - exactly codex plan §18's required behavior, not simulated; (F) 2545-character question -> single request, 200 in 1.3s, no splitting, no truncation error."}
+        {
+          "name": "Manual resiliency test matrix (6 failure scenarios per codex plan section 32)",
+          "status": "completed",
+          "estimatedHours": 2,
+          "evidence": "All 6 cases run against live infra, not simulated: (A) docker stop opensearch-node -> 503 in 148ms, no hang, recovered cleanly after docker start; (B) kill -9 mcp-knowledge-server -> 503 in 9ms; (C) LLM_API_KEY set to a garbage string with LLM_PROVIDER=anthropic -> 502 {\"error\":\"El proveedor de respuestas falló.\"}, no stack trace in the response body; (D) blank question -> 400 (already covered since F01, reconfirmed); (E) real out-of-scope question ('¿Cuál es la capital de Francia?') against the real index+LLM -> Claude answered from general knowledge AND explicitly flagged 'esta pregunta no está relacionada con el contexto de la reunión (Finkok/facturación)' - exactly codex plan §18's required behavior, not simulated; (F) 2545-character question -> single request, 200 in 1.3s, no splitting, no truncation error."
+        }
       ]
     },
     {
@@ -264,7 +406,9 @@
       "name": "Latency measurement",
       "priority": "P1",
       "implementationOrder": 12,
-      "dependencies": ["F09"],
+      "dependencies": [
+        "F09"
+      ],
       "blockedBy": [],
       "estimatedHours": 1,
       "status": "verified",
@@ -278,7 +422,12 @@
         "Found and fixed while instrumenting: the SSE endpoint's requestId (MDC, thread-local) does not cross into the background thread that does the real streaming work, and RequestIdFilter's own response_end fires almost instantly (the controller method returns as soon as the SseEmitter is created) - so naive instrumentation would have produced meaningless near-zero 'end-to-end' numbers and uncorrelated backend/MCP request ids. Fixed by capturing MDC's requestId + a start timestamp in the controller before spawning the thread, re-applying MDC inside it, and logging end_to_end explicitly from the stream's onComplete/onError callbacks."
       ],
       "subtasks": [
-        {"name": "Instrument timestamps (codex plan section 20), run known-question set, produce latency table", "status": "completed", "estimatedHours": 1.5, "evidence": "SLF4J MDC requestId propagated Web->Backend->MCP (RequestIdFilter, McpKnowledgeRetriever, SearchKnowledgeController); stage timing logs at every point plan §20 lists (request_received, mcp_start/end, embedding_start/end, opensearch_start/end, llm_start/first_token/end, end_to_end). Verified real cross-process correlation: same requestId appears in both backend and mcp-knowledge-server logs for the same request. docs/latency-report.md produced from 5 known real questions (1 warm-up discarded) against the live stack with real Claude streaming: retrieval (embedding+OpenSearch+MCP overhead) averages 78.4ms (~1.7% of end-to-end), LLM generation dominates at ~4.49s average, time-to-first-token averages 1.75s."}
+        {
+          "name": "Instrument timestamps (codex plan section 20), run known-question set, produce latency table",
+          "status": "completed",
+          "estimatedHours": 1.5,
+          "evidence": "SLF4J MDC requestId propagated Web->Backend->MCP (RequestIdFilter, McpKnowledgeRetriever, SearchKnowledgeController); stage timing logs at every point plan §20 lists (request_received, mcp_start/end, embedding_start/end, opensearch_start/end, llm_start/first_token/end, end_to_end). Verified real cross-process correlation: same requestId appears in both backend and mcp-knowledge-server logs for the same request. docs/latency-report.md produced from 5 known real questions (1 warm-up discarded) against the live stack with real Claude streaming: retrieval (embedding+OpenSearch+MCP overhead) averages 78.4ms (~1.7% of end-to-end), LLM generation dominates at ~4.49s average, time-to-first-token averages 1.75s."
+        }
       ]
     },
     {
@@ -286,7 +435,10 @@
       "name": "Final E2E + docs",
       "priority": "P1",
       "implementationOrder": 13,
-      "dependencies": ["F10", "F11"],
+      "dependencies": [
+        "F10",
+        "F11"
+      ],
       "blockedBy": [],
       "estimatedHours": 2,
       "status": "verified",
@@ -299,7 +451,12 @@
         "Definition of Done checklist (codex plan section 35) fully validated"
       ],
       "subtasks": [
-        {"name": "Full manual E2E run, write README/docs/local-run.md, validate Definition of Done", "status": "completed", "estimatedHours": 2, "evidence": "README.md + docs/local-run.md written, then literally followed step-by-step from a cold process start (all 5 components) - every documented curl verification command run and matched; final browser test (Puppeteer) confirmed real question -> loading state -> full grounded streamed answer, zero console errors besides a harmless missing favicon. All 28 Definition of Done items validated against real evidence from this session - see epcc-progress.md Session 15 for the full checklist with evidence per item. Etapa 1 complete: 13/13 features verified."}
+        {
+          "name": "Full manual E2E run, write README/docs/local-run.md, validate Definition of Done",
+          "status": "completed",
+          "estimatedHours": 2,
+          "evidence": "README.md + docs/local-run.md written, then literally followed step-by-step from a cold process start (all 5 components) - every documented curl verification command run and matched; final browser test (Puppeteer) confirmed real question -> loading state -> full grounded streamed answer, zero console errors besides a harmless missing favicon. All 28 Definition of Done items validated against real evidence from this session - see epcc-progress.md Session 15 for the full checklist with evidence per item. Etapa 1 complete: 13/13 features verified."
+        }
       ]
     },
     {
@@ -308,10 +465,12 @@
       "stage": "Etapa 2",
       "priority": "P0",
       "implementationOrder": 14,
-      "dependencies": ["F08"],
+      "dependencies": [
+        "F08"
+      ],
       "blockedBy": [],
       "estimatedHours": 2,
-      "status": "pending",
+      "status": "verified",
       "planReference": "EPCC_PLAN.md#phase-a-stt-abstraction--web-speech-provider",
       "acceptanceCriteria": [
         "SpeechToTextProvider interface exists, independent of the concrete browser implementation",
@@ -320,10 +479,27 @@
         "Hook's idle/listening/error state machine covered by a unit test against a mocked SpeechRecognition (no real audio needed)"
       ],
       "subtasks": [
-        {"name": "Define SpeechToTextProvider interface + useSpeechToText hook wrapping the browser SpeechRecognition API", "status": "pending", "estimatedHours": 1},
-        {"name": "Feature-detection and graceful degradation when unsupported", "status": "pending", "estimatedHours": 0.5},
-        {"name": "Unit test the hook's state machine with a mocked SpeechRecognition", "status": "pending", "estimatedHours": 0.5}
-      ]
+        {
+          "name": "Define SpeechToTextProvider interface + useSpeechToText hook wrapping the browser SpeechRecognition API",
+          "status": "completed",
+          "estimatedHours": 1,
+          "evidence": "SpeechToTextProvider interface, webSpeechTypes.ts ambient types, WebSpeechProvider (continuous+interimResults, es-MX, accumulates final transcript across results, emits on end event), useSpeechToText hook - all compile clean (tsc -b + vite build)"
+        },
+        {
+          "name": "Feature-detection and graceful degradation when unsupported",
+          "status": "completed",
+          "estimatedHours": 0.5,
+          "evidence": "WebSpeechProvider.isSupported checks window.SpeechRecognition ?? window.webkitSpeechRecognition; hook returns isSupported and short-circuits start() with errorCode=not-supported when false, without calling provider.start()"
+        },
+        {
+          "name": "Unit test the hook's state machine with a mocked SpeechRecognition",
+          "status": "completed",
+          "estimatedHours": 0.5,
+          "evidence": "useSpeechToText.test.ts: 5/5 passing (vitest+jsdom+@testing-library/react, added to web-app this session) - idle initial state, listening+interim transcript, final transcript resets to idle and invokes onFinal, error transitions to error state, unsupported provider short-circuits without calling provider.start()"
+        }
+      ],
+      "passes": true,
+      "verifiedAt": "2026-09-03T00:00:00Z"
     },
     {
       "id": "F14",
@@ -331,7 +507,9 @@
       "stage": "Etapa 2",
       "priority": "P0",
       "implementationOrder": 15,
-      "dependencies": ["F13"],
+      "dependencies": [
+        "F13"
+      ],
       "blockedBy": [],
       "estimatedHours": 2,
       "status": "pending",
@@ -342,9 +520,21 @@
         "UI shows idle / requesting-permission / listening-with-live-interim-transcript / error states"
       ],
       "subtasks": [
-        {"name": "MicButton component: press-and-hold starts, release/mouse-leave stops", "status": "pending", "estimatedHours": 1},
-        {"name": "Wire final transcript into QuestionForm's existing question state and submit path", "status": "pending", "estimatedHours": 0.5},
-        {"name": "Visual states: idle/requesting-permission/listening (live interim transcript)/error", "status": "pending", "estimatedHours": 0.5}
+        {
+          "name": "MicButton component: press-and-hold starts, release/mouse-leave stops",
+          "status": "pending",
+          "estimatedHours": 1
+        },
+        {
+          "name": "Wire final transcript into QuestionForm's existing question state and submit path",
+          "status": "pending",
+          "estimatedHours": 0.5
+        },
+        {
+          "name": "Visual states: idle/requesting-permission/listening (live interim transcript)/error",
+          "status": "pending",
+          "estimatedHours": 0.5
+        }
       ]
     },
     {
@@ -353,7 +543,9 @@
       "stage": "Etapa 2",
       "priority": "P0",
       "implementationOrder": 16,
-      "dependencies": ["F14"],
+      "dependencies": [
+        "F14"
+      ],
       "blockedBy": [],
       "estimatedHours": 1,
       "status": "pending",
@@ -363,7 +555,11 @@
         "'No speech detected' and browser API network errors are mapped to friendly messages, same pattern as ApiClient.ts's existing ApiError handling"
       ],
       "subtasks": [
-        {"name": "Handle mic permission denial, no-speech-detected, and browser API errors with friendly Spanish messages", "status": "pending", "estimatedHours": 1}
+        {
+          "name": "Handle mic permission denial, no-speech-detected, and browser API errors with friendly Spanish messages",
+          "status": "pending",
+          "estimatedHours": 1
+        }
       ]
     },
     {
@@ -372,7 +568,9 @@
       "stage": "Etapa 2",
       "priority": "P0",
       "implementationOrder": 17,
-      "dependencies": ["F15"],
+      "dependencies": [
+        "F15"
+      ],
       "blockedBy": [],
       "estimatedHours": 1,
       "status": "pending",
@@ -383,7 +581,11 @@
       ],
       "note": "Real transcription-quality verification is explicitly the user's responsibility here, not something this session can certify - flagged as a High risk in EPCC_PLAN.md, not hidden.",
       "subtasks": [
-        {"name": "Verify mechanical flow with Chrome fake-media-stream flags; hand off real transcription test to the user", "status": "pending", "estimatedHours": 1}
+        {
+          "name": "Verify mechanical flow with Chrome fake-media-stream flags; hand off real transcription test to the user",
+          "status": "pending",
+          "estimatedHours": 1
+        }
       ]
     },
     {
@@ -392,7 +594,9 @@
       "stage": "Etapa 2",
       "priority": "P1",
       "implementationOrder": 18,
-      "dependencies": ["F16"],
+      "dependencies": [
+        "F16"
+      ],
       "blockedBy": [],
       "estimatedHours": 0.5,
       "status": "pending",
@@ -401,7 +605,11 @@
         "README.md/docs/local-run.md document the Chrome/Edge requirement, mic permission, and the future STT-swap point"
       ],
       "subtasks": [
-        {"name": "Update README.md/docs/local-run.md with browser requirement, mic permission, and future STT-swap note", "status": "pending", "estimatedHours": 0.5}
+        {
+          "name": "Update README.md/docs/local-run.md with browser requirement, mic permission, and future STT-swap note",
+          "status": "pending",
+          "estimatedHours": 0.5
+        }
       ]
     }
   ]

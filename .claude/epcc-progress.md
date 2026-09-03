@@ -660,3 +660,37 @@ User approved the price/speed optimization pass (already committed) and asked fo
 `/epcc-code F13` - SpeechToTextProvider abstraction + Web Speech implementation.
 
 ---
+
+## Session 18: CODE F13 — 2026-09-03
+
+### Summary
+User said to start and commit after every phase without stopping until Etapa 2 is done. F13: SpeechToTextProvider abstraction + WebSpeechProvider + useSpeechToText hook, with a new Vitest test setup (web-app had none before - all prior verification was Puppeteer E2E, but this hook's state machine is cleanly unit-testable without real audio).
+
+### Feature Progress
+- F13: verified (3/3 subtasks).
+
+### Work Completed
+- `web-app/src/speech/webSpeechTypes.ts`: minimal ambient types for `window.SpeechRecognition`/`webkitSpeechRecognition` - not reliably present in TS's DOM lib, declared explicitly rather than assumed.
+- `SpeechToTextProvider.ts`: the interface `MicButton`/`useSpeechToText` will depend on - the actual swap point for a future cloud STT provider.
+- `WebSpeechProvider.ts`: wraps the browser API with `continuous=true`/`interimResults=true`/`lang=es-MX`; accumulates the final transcript across `onresult` events and emits it on `onend` (not on the last `onresult`, since a result can be final without being the last one under `continuous=true`).
+- `useSpeechToText.ts`: idle/listening/error state machine; short-circuits to an error state without calling the provider at all when `isSupported` is false.
+- **New test infra**: added `vitest`, `@testing-library/react`, `jsdom` to `web-app` (first unit tests in this module - `vite.config.ts` gained a `test` block, `package.json` gained `"test": "vitest run"`). `useSpeechToText.test.ts`: 5/5 passing against a `FakeProvider` test double (no real `SpeechRecognition` needed) - idle start, listening+interim, final-transcript-resets-and-calls-onFinal, error transition, unsupported-provider short-circuit.
+- `npm run build` (tsc -b + vite build) clean - the new files aren't wired into any component yet (F14), so they don't appear in the production bundle yet, but are fully type-checked.
+
+### Files Modified
+- `web-app/src/speech/{webSpeechTypes,SpeechToTextProvider,WebSpeechProvider,useSpeechToText,useSpeechToText.test}.ts` - all new.
+- `web-app/vite.config.ts` - vitest `test` config.
+- `web-app/package.json` - `test` script, new devDependencies.
+- `.claude/epcc-features.json` - F13 verified.
+
+### Checkpoint Commit
+Committing now (this session's instruction: commit after every phase, don't stop).
+
+### Handoff Notes
+**Resume at**: F14 (push-to-talk UI), next immediately.
+**Blockers**: None.
+
+### Next Session
+F14, same session, no stopping per user instruction.
+
+---
