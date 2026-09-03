@@ -8,6 +8,7 @@ import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.BiFunction;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -15,11 +16,26 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class DefaultKnowledgeEngineTest {
 
+    /** PromptBuilder has two methods, so it's no longer a lambda-able functional interface. */
+    private static PromptBuilder promptBuilder(String system, BiFunction<String, RetrievedContext, String> userFn) {
+        return new PromptBuilder() {
+            @Override
+            public String buildSystem() {
+                return system;
+            }
+
+            @Override
+            public String buildUser(String question, RetrievedContext context) {
+                return userFn.apply(question, context);
+            }
+        };
+    }
+
     @Test
     void answersUsingRetrievedContextAndPrompt() {
         KnowledgeRetriever retriever = question -> new RetrievedContext(List.of());
-        PromptBuilder promptBuilder = (question, context) -> "PROMPT:" + question;
-        LlmClient llmClient = request -> new LlmResponse("ANSWER for " + request.prompt());
+        PromptBuilder promptBuilder = promptBuilder("SYSTEM", (question, context) -> "PROMPT:" + question);
+        LlmClient llmClient = request -> new LlmResponse("ANSWER for " + request.userMessage());
 
         KnowledgeEngine engine = new DefaultKnowledgeEngine(retriever, promptBuilder, llmClient);
 
@@ -31,7 +47,7 @@ class DefaultKnowledgeEngineTest {
     @Test
     void rejectsBlankQuestion() {
         KnowledgeRetriever retriever = question -> new RetrievedContext(List.of());
-        PromptBuilder promptBuilder = (question, context) -> "";
+        PromptBuilder promptBuilder = promptBuilder("", (question, context) -> "");
         LlmClient llmClient = request -> new LlmResponse("");
 
         KnowledgeEngine engine = new DefaultKnowledgeEngine(retriever, promptBuilder, llmClient);
@@ -43,7 +59,7 @@ class DefaultKnowledgeEngineTest {
     @Test
     void answerStreamFallsBackToASingleDeltaWhenLlmClientIsNotStreaming() {
         KnowledgeRetriever retriever = question -> new RetrievedContext(List.of());
-        PromptBuilder promptBuilder = (question, context) -> "PROMPT";
+        PromptBuilder promptBuilder = promptBuilder("SYSTEM", (question, context) -> "PROMPT");
         LlmClient llmClient = request -> new LlmResponse("full answer");
 
         DefaultKnowledgeEngine engine = new DefaultKnowledgeEngine(retriever, promptBuilder, llmClient);
@@ -75,7 +91,7 @@ class DefaultKnowledgeEngineTest {
     @Test
     void answerStreamDelegatesToStreamingLlmClientWhenAvailable() {
         KnowledgeRetriever retriever = question -> new RetrievedContext(List.of());
-        PromptBuilder promptBuilder = (question, context) -> "PROMPT";
+        PromptBuilder promptBuilder = promptBuilder("SYSTEM", (question, context) -> "PROMPT");
         class StreamingFakeLlmClient implements LlmClient, StreamingLlmClient {
             @Override
             public LlmResponse generate(LlmRequest request) {
@@ -115,7 +131,7 @@ class DefaultKnowledgeEngineTest {
     @Test
     void answerStreamReportsBlankQuestionAsErrorNotException() {
         KnowledgeRetriever retriever = question -> new RetrievedContext(List.of());
-        PromptBuilder promptBuilder = (question, context) -> "";
+        PromptBuilder promptBuilder = promptBuilder("", (question, context) -> "");
         LlmClient llmClient = request -> new LlmResponse("");
 
         DefaultKnowledgeEngine engine = new DefaultKnowledgeEngine(retriever, promptBuilder, llmClient);

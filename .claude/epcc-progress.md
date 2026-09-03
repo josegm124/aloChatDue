@@ -594,3 +594,46 @@ Not yet committed.
 Whatever the user wants next — Etapa 2, or hardening/cleanup of Etapa 1 (e.g. real MCP transport, chunk-window expansion, moving `embedding-service` toward the AWS Lambda target discussed earlier).
 
 ---
+
+## Session 16: Price/speed evaluation + optimization pass — 2026-09-02
+
+### Summary
+User (after using the live app) reported 6.89s for one question and asked for a hard evaluation of the design's price/speed before moving to Etapa 2. Gave a graded assessment using F11's real data (retrieval ~1.7% of latency, LLM ~98%) rather than a generic answer, identified 3 concrete unexploited levers, and the user asked for all 3. Implemented all 3, measured the result, and let the user pick the final model based on real comparison data rather than deciding for them.
+
+### Feature Progress
+No new F-numbered feature (this is post-Etapa-1 hardening) - but touches F06/F07's deliverables directly.
+
+### Work Completed
+- **Evaluation given**: retrieval architecture graded excellent (not a bottleneck); speed-as-configured graded C+ against the plan's stated "live conversation" future goal, with 3 concrete gaps named: (1) prompt always asked for verbose structured output, (2) system instructions weren't using the API's dedicated `system` field, (3) Haiku was never evaluated as an alternative to Sonnet.
+- **Fix 1 - system/user prompt split**: `PromptBuilder` interface changed from one `build()` method to `buildSystem()` + `buildUser()`; `LlmRequest` changed from a single `prompt` field to `systemPrompt`/`userMessage`. `AnthropicLlmClient` now sends `systemPrompt` via `.systemOfTextBlockParams(...)` with `cache_control` (it's byte-identical every request - the ideal cache prefix) instead of concatenating everything into the user turn. Updated all call sites: `DefaultKnowledgeEngine`, `FakeLlmClient`, and 3 test files (`RealPromptBuilderTest`, `FakeLlmClientTest`, `DefaultKnowledgeEngineTest` - the last needed its `PromptBuilder` test doubles rewritten since the interface is no longer a single-method/lambda-able type).
+- **Fix 2 - concise-by-default prompt**: `RealPromptBuilder`'s system rules now ask for 1-3 sentence answers by default, tables/lists only when the question needs them - an instruction-level bias, not a hard length cap (codex plan §15 explicitly forbids truncating a useful answer).
+- **Fix 3 - Haiku vs Sonnet A/B, measured not assumed**: made the model configurable (`LLM_MODEL`, previously declared in config but never actually read by `AnthropicLlmClient` - another small gap fixed along the way). Ran the same 5 known questions three ways: original Sonnet+verbose (4.57s avg, from F11), Sonnet+concise (2.63s avg, -42%), Haiku+concise (1.91s avg, -58%, also half the price). Presented the comparison table to the user and let them choose the default rather than picking unilaterally - they chose Haiku.
+- **`docs/latency-report.md`**: addendum documenting the full before/after comparison table and the reasoning.
+- Full verification: backend `mvn test` 24/24 (2 new tests: brevity instruction present, system prompt stability - a caching precondition), `npm run build` clean, and the running live app switched to the final Haiku configuration and sanity-checked (200 OK) before handing back to the user.
+
+### Files Modified
+- `backend/.../model/LlmRequest.java` - system/user split.
+- `backend/.../engine/PromptBuilder.java` - `buildSystem()`/`buildUser()`.
+- `backend/.../prompt/RealPromptBuilder.java` - split + brevity rewrite.
+- `backend/.../engine/DefaultKnowledgeEngine.java` - updated call sites (both `answer()` and `answerStream()`).
+- `backend/.../llm/FakeLlmClient.java` - parses `userMessage()` now.
+- `backend/.../llm/AnthropicLlmClient.java` - real `system` field + cache_control, configurable model, default changed to `claude-haiku-4-5`.
+- `backend/src/main/resources/application.yml` - `LLM_MODEL` default `claude-haiku-4-5`.
+- `.env`, `.env.example` - `LLM_MODEL=claude-haiku-4-5`.
+- `backend/src/test/java/.../{prompt/RealPromptBuilderTest,llm/FakeLlmClientTest,engine/DefaultKnowledgeEngineTest}.java` - updated for the interface split; 2 new tests.
+- `docs/latency-report.md` - addendum.
+
+### Checkpoint Commit
+Not yet committed.
+
+### Handoff Notes
+**Resume at**: user's call - Etapa 2, or further Etapa 1 hardening.
+**Blockers**: None. Live app (all 5 components) currently running with the final Haiku configuration for the user to keep evaluating.
+
+### Git State
+- `aloChatDue`: 9 commits, this session's changes uncommitted.
+
+### Next Session
+Commit this optimization pass, then whatever the user wants next.
+
+---

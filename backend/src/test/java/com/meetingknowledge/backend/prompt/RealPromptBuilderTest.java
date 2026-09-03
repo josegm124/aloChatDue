@@ -23,11 +23,11 @@ class RealPromptBuilderTest {
         RetrievedContext context = new RetrievedContext(List.of(
                 chunk("doc.pdf::1", "El operador no puede modificar datos fiscales.", "doc.pdf")));
 
-        String prompt = promptBuilder.build("¿Quién puede modificar los datos fiscales?", context);
+        String user = promptBuilder.buildUser("¿Quién puede modificar los datos fiscales?", context);
 
-        assertThat(prompt).contains("El operador no puede modificar datos fiscales.");
-        assertThat(prompt).contains("(doc.pdf)");
-        assertThat(prompt).contains("QUESTION\n¿Quién puede modificar los datos fiscales?");
+        assertThat(user).contains("El operador no puede modificar datos fiscales.");
+        assertThat(user).contains("(doc.pdf)");
+        assertThat(user).contains("QUESTION\n¿Quién puede modificar los datos fiscales?");
     }
 
     @Test
@@ -37,20 +37,20 @@ class RealPromptBuilderTest {
                 chunk("b::2", "segundo chunk", "b.pdf"),
                 chunk("c::3", "tercer chunk", "c.pdf")));
 
-        String prompt = promptBuilder.build("pregunta", context);
+        String user = promptBuilder.buildUser("pregunta", context);
 
-        assertThat(prompt).contains("[1]").contains("primer chunk");
-        assertThat(prompt).contains("[2]").contains("segundo chunk");
-        assertThat(prompt).contains("[3]").contains("tercer chunk");
+        assertThat(user).contains("[1]").contains("primer chunk");
+        assertThat(user).contains("[2]").contains("segundo chunk");
+        assertThat(user).contains("[3]").contains("tercer chunk");
     }
 
     @Test
     void zeroChunksProducesAnExplicitNoContextMarkerNotAnEmptySection() {
         RetrievedContext context = new RetrievedContext(List.of());
 
-        String prompt = promptBuilder.build("pregunta sin contexto", context);
+        String user = promptBuilder.buildUser("pregunta sin contexto", context);
 
-        assertThat(prompt).contains("no se encontró información relevante");
+        assertThat(user).contains("no se encontró información relevante");
     }
 
     @Test
@@ -58,26 +58,36 @@ class RealPromptBuilderTest {
         String longText = "palabra ".repeat(2000).strip();
         RetrievedContext context = new RetrievedContext(List.of(chunk("big::1", longText, "big.pdf")));
 
-        String prompt = promptBuilder.build("pregunta", context);
+        String user = promptBuilder.buildUser("pregunta", context);
 
-        assertThat(prompt).contains(longText);
+        assertThat(user).contains(longText);
     }
 
     @Test
     void longQuestionIsNotTruncated() {
         String longQuestion = "¿" + "muy ".repeat(1000) + "larga pregunta?";
 
-        String prompt = promptBuilder.build(longQuestion, new RetrievedContext(List.of()));
+        String user = promptBuilder.buildUser(longQuestion, new RetrievedContext(List.of()));
 
-        assertThat(prompt).endsWith("QUESTION\n" + longQuestion);
+        assertThat(user).endsWith("QUESTION\n" + longQuestion);
     }
 
     @Test
-    void systemInstructionsAskForDirectAnswerFirstAndLanguageMatching() {
-        String prompt = promptBuilder.build("q", new RetrievedContext(List.of()));
+    void systemInstructionsAskForDirectAnswerFirstBrevityAndLanguageMatching() {
+        String system = promptBuilder.buildSystem();
 
-        assertThat(prompt).contains("Responde primero con la respuesta directa");
-        assertThat(prompt).contains("Responde en el mismo idioma en que fue formulada la pregunta");
-        assertThat(prompt).contains("No inventes decisiones");
+        assertThat(system).contains("Responde primero con la respuesta directa");
+        assertThat(system).contains("Responde en el mismo idioma en que fue formulada la pregunta");
+        assertThat(system).contains("No inventes decisiones");
+        assertThat(system).contains("preferí la respuesta más corta que responda con precisión");
+    }
+
+    @Test
+    void systemPromptIsIdenticalAcrossCallsRegardlessOfContext() {
+        // Stable across every request - this is the prompt-cache prefix AnthropicLlmClient relies on.
+        String first = promptBuilder.buildSystem();
+        String second = promptBuilder.buildSystem();
+
+        assertThat(first).isEqualTo(second);
     }
 }

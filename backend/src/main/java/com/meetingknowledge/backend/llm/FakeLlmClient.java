@@ -47,7 +47,7 @@ public class FakeLlmClient implements LlmClient, StreamingLlmClient {
     }
 
     private String deterministicAnswer(LlmRequest request) {
-        Matcher matcher = CHUNK_MARKER.matcher(request.prompt());
+        Matcher matcher = CHUNK_MARKER.matcher(request.userMessage());
         int chunkCount = 0;
         while (matcher.find()) {
             chunkCount++;

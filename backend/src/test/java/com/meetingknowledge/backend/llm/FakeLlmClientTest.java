@@ -24,9 +24,9 @@ class FakeLlmClientTest {
 
     @Test
     void reportsZeroChunksWhenContextIsEmpty() {
-        String prompt = promptBuilder.build("question", new RetrievedContext(List.of()));
+        String user = promptBuilder.buildUser("question", new RetrievedContext(List.of()));
 
-        assertThat(fakeLlmClient.generate(new LlmRequest(prompt)).text())
+        assertThat(fakeLlmClient.generate(new LlmRequest(promptBuilder.buildSystem(), user)).text())
                 .isEqualTo("Context received: 0 chunks");
     }
 
@@ -36,9 +36,9 @@ class FakeLlmClientTest {
                 new KnowledgeChunk("a::1", "text a", 0.9, "proveedor", "a.pdf", Map.of()),
                 new KnowledgeChunk("b::2", "text b", 0.9, "proveedor", "b.pdf", Map.of()),
                 new KnowledgeChunk("c::3", "text c", 0.9, "proveedor", "c.pdf", Map.of())));
-        String prompt = promptBuilder.build("question", context);
+        String user = promptBuilder.buildUser("question", context);
 
-        assertThat(fakeLlmClient.generate(new LlmRequest(prompt)).text())
+        assertThat(fakeLlmClient.generate(new LlmRequest(promptBuilder.buildSystem(), user)).text())
                 .isEqualTo("Context received: 3 chunks");
     }
 }

@@ -25,8 +25,8 @@ public class DefaultKnowledgeEngine implements KnowledgeEngine, StreamingKnowled
         }
 
         RetrievedContext context = retriever.retrieve(question);
-        String prompt = promptBuilder.build(question, context);
-        String text = llmClient.generate(new LlmRequest(prompt)).text();
+        LlmRequest request = new LlmRequest(promptBuilder.buildSystem(), promptBuilder.buildUser(question, context));
+        String text = llmClient.generate(request).text();
         return new AnswerResponse(text);
     }
 
@@ -44,8 +44,7 @@ public class DefaultKnowledgeEngine implements KnowledgeEngine, StreamingKnowled
 
         try {
             RetrievedContext context = retriever.retrieve(question);
-            String prompt = promptBuilder.build(question, context);
-            LlmRequest request = new LlmRequest(prompt);
+            LlmRequest request = new LlmRequest(promptBuilder.buildSystem(), promptBuilder.buildUser(question, context));
 
             if (llmClient instanceof StreamingLlmClient streamingLlmClient) {
                 streamingLlmClient.generateStream(request, listener);
