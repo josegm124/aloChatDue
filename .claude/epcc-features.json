@@ -223,14 +223,20 @@
       "dependencies": ["F07"],
       "blockedBy": [],
       "estimatedHours": 3,
-      "status": "pending",
+      "status": "verified",
+      "passes": true,
+      "verifiedAt": "2026-09-02T00:00:00Z",
       "planReference": "EPCC_PLAN.md#phase-9-streaming",
       "acceptanceCriteria": [
         "Gate 9: the user sees partial text before generation fully completes (when the provider supports streaming)"
       ],
+      "deviations": [
+        "StreamingLlmClient/StreamingKnowledgeEngine/AnswerStreamListener implemented as plain callback interfaces (onDelta/onComplete/onError) rather than the plan's suggested Publisher<T> - avoids adding WebFlux/Reactor just for this, and maps directly onto Spring MVC's SseEmitter (blocking IO on a dedicated thread per request).",
+        "EventSource (browser built-in SSE client) can't send a POST body, so the web-app parses the text/event-stream response manually via fetch + ReadableStream - documented in ApiClient.ts."
+      ],
       "subtasks": [
-        {"name": "Add /api/questions/stream (SSE), wire Claude streaming if supported", "status": "pending", "estimatedHours": 2},
-        {"name": "Web App consumes SSE, renders deltas incrementally", "status": "pending", "estimatedHours": 1}
+        {"name": "Add /api/questions/stream (SSE), wire Claude streaming if supported", "status": "completed", "estimatedHours": 2, "evidence": "AnswerStreamListener/StreamingLlmClient/StreamingKnowledgeEngine added; DefaultKnowledgeEngine.answerStream() delegates to StreamingLlmClient when available, else sends the full answer as one delta (plan section 8 fallback - no duplicated engine); FakeLlmClient streams word-by-word, AnthropicLlmClient uses client.messages().createStreaming(); QuestionController exposes POST /api/questions/stream (SseEmitter, start/delta*/done). Verified via raw curl (4 distinct delta events + done) and an automated QuestionControllerStreamLiveIntegrationTest reading the stream line-by-line (not buffered) - 1/1 passing. Backend default suite 21/21 (5 new DefaultKnowledgeEngine streaming/fallback/error unit tests)."},
+        {"name": "Web App consumes SSE, renders deltas incrementally", "status": "completed", "estimatedHours": 1, "evidence": "ApiClient.askQuestionStream (fetch+ReadableStream, manual SSE frame parsing); App.tsx adds a 'streaming' QuestionStatus, accumulates deltas live; AnswerPanel renders the growing streamingText. Verified in a real headless-Chrome browser: with FakeLlmClient the SSE wire format showed 4 real delta events (curl-confirmed) though React batched same-tick updates into one paint at localhost's near-zero latency; with real Claude streaming, a MutationObserver captured 34 distinct growing-length DOM states over ~1s - genuine incremental rendering visually confirmed, not just protocol-level."}
       ]
     },
     {

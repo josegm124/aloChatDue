@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { QuestionForm } from "./components/QuestionForm";
 import { AnswerPanel } from "./components/AnswerPanel";
-import { askQuestion, ApiError } from "./api/ApiClient";
+import { askQuestionStream, ApiError } from "./api/ApiClient";
 import { QuestionStatus } from "./types";
 
 function errorMessageFor(err: unknown): string {
@@ -17,30 +17,40 @@ function errorMessageFor(err: unknown): string {
 export function App() {
   const [status, setStatus] = useState<QuestionStatus>("idle");
   const [answer, setAnswer] = useState<string | null>(null);
+  const [streamingText, setStreamingText] = useState("");
   const [error, setError] = useState<string | null>(null);
 
   async function handleSubmit(question: string) {
-    // status !== "idle"/"success"/"error" (i.e. "loading") blocks QuestionForm's submit already;
-    // this guard is a second line of defense against accidental concurrent submits.
-    if (status === "loading") return;
+    // A second line of defense beyond QuestionForm's own disabled state against concurrent submits.
+    if (status === "loading" || status === "streaming") return;
 
     setStatus("loading");
     setError(null);
-    try {
-      const result = await askQuestion(question);
-      setAnswer(result);
-      setStatus("success");
-    } catch (err) {
-      setError(errorMessageFor(err));
-      setStatus("error");
-    }
+    setStreamingText("");
+
+    let fullText = "";
+    await askQuestionStream(question, {
+      onDelta: (textDelta) => {
+        fullText += textDelta;
+        setStatus("streaming");
+        setStreamingText(fullText);
+      },
+      onDone: () => {
+        setAnswer(fullText);
+        setStatus("success");
+      },
+      onError: (err) => {
+        setError(errorMessageFor(err));
+        setStatus("error");
+      },
+    });
   }
 
   return (
     <main>
       <h1>Meeting Knowledge Assistant</h1>
-      <QuestionForm disabled={status === "loading"} onSubmit={handleSubmit} />
-      <AnswerPanel status={status} answer={answer} error={error} />
+      <QuestionForm disabled={status === "loading" || status === "streaming"} onSubmit={handleSubmit} />
+      <AnswerPanel status={status} answer={answer} streamingText={streamingText} error={error} />
     </main>
   );
 }

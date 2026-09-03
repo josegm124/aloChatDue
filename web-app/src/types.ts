@@ -1,1 +1,1 @@
-export type QuestionStatus = "idle" | "loading" | "success" | "error";
+export type QuestionStatus = "idle" | "loading" | "streaming" | "success" | "error";

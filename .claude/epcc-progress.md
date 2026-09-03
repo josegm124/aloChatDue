@@ -396,3 +396,47 @@ Not yet committed - F07's code changes pending (the `.env` itself is correctly n
 Commit F07. Then F09 (streaming) or F10 (resiliency) - both unblocked now.
 
 ---
+
+## Session 12: COMMIT F07 + CODE F09 — 2026-09-02
+
+### Summary
+Committed F07 (`edb4660`). User said to commit and proceed with everything remaining, so this session covers F09 (streaming) start to finish, verified with both the fake and real LLM providers.
+
+### Feature Progress
+- F09: verified (2/2 subtasks complete).
+
+### Work Completed
+- **Backend streaming plumbing**: `AnswerStreamListener` (onDelta/onComplete/onError), `StreamingLlmClient`, `StreamingKnowledgeEngine` - plain callback interfaces, not the plan's suggested `Publisher<T>`, to avoid pulling in WebFlux/Reactor for this alone; maps cleanly onto Spring MVC's `SseEmitter`.
+- `DefaultKnowledgeEngine` implements `StreamingKnowledgeEngine`: delegates to `StreamingLlmClient` when the active `LlmClient` supports it, else sends the full answer as a single delta then completes (codex plan section 8's explicit fallback - no duplicated engine). 3 new unit tests cover both paths plus the blank-question-as-onError case.
+- `FakeLlmClient` now also implements `StreamingLlmClient` (streams word-by-word) so the whole pipe is testable without spending API credits.
+- `AnthropicLlmClient` implements `StreamingLlmClient` via `client.messages().createStreaming(...)` (from the claude-api skill's Java streaming doc).
+- `QuestionController` adds `POST /api/questions/stream` (`SseEmitter`, work done on a dedicated thread per request): `start` -> `delta`* -> `done` events, matching codex plan section 8.
+- **Web app**: `ApiClient.askQuestionStream` parses `text/event-stream` manually via `fetch` + `ReadableStream` (EventSource can't send a POST body). `App.tsx` gained a `streaming` `QuestionStatus`; `AnswerPanel` renders the growing partial text live.
+- **Real verification, not just build**: raw `curl -N` confirmed 4 genuinely separate SSE delta frames (word-by-word), not one lump response. A real headless-Chrome Puppeteer run with a `MutationObserver` (finer-grained than polling) showed only 2 distinct DOM states with the near-instant `FakeLlmClient` on localhost (React 18 batches same-tick updates) - re-ran against the **real Claude streaming** provider instead and captured **34 distinct growing-length DOM states over ~1 second**, conclusively proving genuine incremental rendering in the browser, which is what Gate 9 actually cares about (real generation latency, not the zero-latency fake).
+- **New automated regression test**: `QuestionControllerStreamLiveIntegrationTest` reads the SSE response line-by-line (not buffered) via `java.net.http.HttpClient`, asserting `start` first, at least one `delta` with non-blank text, `done` last - 1/1 passing, works with either provider due to the fallback design.
+- Backend default suite: 21/21 green (no infra needed); explicit live-infra tests (3 of them now: MCP retrieval, Anthropic grounding, SSE contract) all passing against the real stack.
+
+### Files Modified
+- `backend/.../engine/{AnswerStreamListener,StreamingLlmClient,StreamingKnowledgeEngine}.java` - new.
+- `backend/.../engine/DefaultKnowledgeEngine.java` - implements `StreamingKnowledgeEngine`.
+- `backend/.../llm/FakeLlmClient.java`, `AnthropicLlmClient.java` - implement `StreamingLlmClient`.
+- `backend/.../web/QuestionController.java` - `POST /api/questions/stream`.
+- `backend/src/test/java/.../engine/DefaultKnowledgeEngineTest.java` - 3 new streaming tests.
+- `backend/src/test/java/.../web/QuestionControllerStreamLiveIntegrationTest.java` - new.
+- `web-app/src/api/ApiClient.ts` - `askQuestionStream`.
+- `web-app/src/App.tsx`, `AnswerPanel.tsx`, `types.ts` - `streaming` status.
+
+### Checkpoint Commit
+Not yet committed.
+
+### Handoff Notes
+**Resume at**: F10 (resiliency) next.
+**Blockers**: None.
+
+### Git State
+- `aloChatDue`: 6 commits. F09's changes uncommitted.
+
+### Next Session
+Commit F09, then F10 (resiliency test matrix).
+
+---

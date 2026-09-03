@@ -1,6 +1,8 @@
 package com.meetingknowledge.backend.llm;
 
+import com.meetingknowledge.backend.engine.AnswerStreamListener;
 import com.meetingknowledge.backend.engine.LlmClient;
+import com.meetingknowledge.backend.engine.StreamingLlmClient;
 import com.meetingknowledge.backend.model.LlmRequest;
 import com.meetingknowledge.backend.model.LlmResponse;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -22,17 +24,34 @@ import java.util.regex.Pattern;
  */
 @Component
 @ConditionalOnProperty(name = "mka.llm.provider", havingValue = "fake", matchIfMissing = true)
-public class FakeLlmClient implements LlmClient {
+public class FakeLlmClient implements LlmClient, StreamingLlmClient {
 
     private static final Pattern CHUNK_MARKER = Pattern.compile("(?m)^\\[\\d+\\]");
 
     @Override
     public LlmResponse generate(LlmRequest request) {
+        return new LlmResponse(deterministicAnswer(request));
+    }
+
+    /** Streams the same deterministic answer word-by-word so the SSE pipe is testable without a real provider. */
+    @Override
+    public void generateStream(LlmRequest request, AnswerStreamListener listener) {
+        try {
+            for (String word : deterministicAnswer(request).split(" ")) {
+                listener.onDelta(word + " ");
+            }
+            listener.onComplete();
+        } catch (RuntimeException e) {
+            listener.onError(e);
+        }
+    }
+
+    private String deterministicAnswer(LlmRequest request) {
         Matcher matcher = CHUNK_MARKER.matcher(request.prompt());
         int chunkCount = 0;
         while (matcher.find()) {
             chunkCount++;
         }
-        return new LlmResponse("Context received: " + chunkCount + " chunks");
+        return "Context received: " + chunkCount + " chunks";
     }
 }
