@@ -11,10 +11,13 @@ import com.meetingknowledge.backend.engine.LlmClient;
 import com.meetingknowledge.backend.engine.StreamingLlmClient;
 import com.meetingknowledge.backend.model.LlmRequest;
 import com.meetingknowledge.backend.model.LlmResponse;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.stream.Collectors;
 
 /**
@@ -27,6 +30,7 @@ import java.util.stream.Collectors;
 @ConditionalOnProperty(name = "mka.llm.provider", havingValue = "anthropic")
 public class AnthropicLlmClient implements LlmClient, StreamingLlmClient {
 
+    private static final Logger log = LoggerFactory.getLogger(AnthropicLlmClient.class);
     private static final String MODEL = "claude-sonnet-5";
     private static final long MAX_TOKENS = 2048L;
 
@@ -38,6 +42,8 @@ public class AnthropicLlmClient implements LlmClient, StreamingLlmClient {
 
     @Override
     public LlmResponse generate(LlmRequest request) {
+        long start = System.nanoTime();
+        log.info("stage=llm_start");
         try {
             Message response = client.messages().create(buildParams(request));
 
@@ -46,6 +52,7 @@ public class AnthropicLlmClient implements LlmClient, StreamingLlmClient {
                     .map(block -> block.text())
                     .collect(Collectors.joining());
 
+            log.info("stage=llm_end elapsed_ms={}", (System.nanoTime() - start) / 1_000_000);
             return new LlmResponse(text);
         } catch (RuntimeException e) {
             throw new LlmProviderException("Anthropic request failed", e);
@@ -54,11 +61,20 @@ public class AnthropicLlmClient implements LlmClient, StreamingLlmClient {
 
     @Override
     public void generateStream(LlmRequest request, AnswerStreamListener listener) {
+        long start = System.nanoTime();
+        log.info("stage=llm_start");
+        AtomicBoolean firstTokenLogged = new AtomicBoolean(false);
         try (StreamResponse<RawMessageStreamEvent> streamResponse = client.messages().createStreaming(buildParams(request))) {
             streamResponse.stream()
                     .flatMap(event -> event.contentBlockDelta().stream())
                     .flatMap(deltaEvent -> deltaEvent.delta().text().stream())
-                    .forEach(textDelta -> listener.onDelta(textDelta.text()));
+                    .forEach(textDelta -> {
+                        if (firstTokenLogged.compareAndSet(false, true)) {
+                            log.info("stage=llm_first_token elapsed_ms={}", (System.nanoTime() - start) / 1_000_000);
+                        }
+                        listener.onDelta(textDelta.text());
+                    });
+            log.info("stage=llm_end elapsed_ms={}", (System.nanoTime() - start) / 1_000_000);
             listener.onComplete();
         } catch (RuntimeException e) {
             listener.onError(new LlmProviderException("Anthropic streaming request failed", e));

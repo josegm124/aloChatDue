@@ -486,3 +486,47 @@ Not yet committed.
 Commit F10, then F11 (latency instrumentation + measurement table).
 
 ---
+
+## Session 14: CODE F11 — 2026-09-02
+
+### Summary
+Latency instrumentation via SLF4J MDC (requestId propagated Web -> Backend -> MCP, correlating log lines across both JVM processes) plus stage timing logs at every point codex plan §20 lists. Found and fixed a real instrumentation bug along the way (MDC doesn't cross thread boundaries) before the numbers could be trusted. Produced docs/latency-report.md from 5 real known questions against the live full stack.
+
+### Feature Progress
+- F11: verified (1/1 subtask, done at 1.5h vs. planned 1h - the extra 0.5h was the MDC-thread-propagation bug fix, found while building the instrumentation, not a separate task).
+
+### Work Completed
+- **`RequestIdFilter`** (backend, new): generates a UUID per HTTP request, puts it in MDC, adds `X-Request-Id` response header, logs `request_received`/`response_end`. Console log pattern (`application.yml`, both modules) now prints `[%X{requestId}]` on every line.
+- **`McpKnowledgeRetriever`**: reads `MDC.get("requestId")` instead of generating its own random UUID, forwards it as `X-Request-Id` to the MCP; logs `mcp_start`/`mcp_end`.
+- **`SearchKnowledgeController`** (MCP): reads the incoming `X-Request-Id` header, puts it in MDC for the duration of the request (falls back to a fresh UUID if missing - e.g. direct calls bypassing the backend).
+- **`HttpQueryEmbeddingProvider`**, **`OpenSearchKnnRepository`** (MCP): log `embedding_start`/`embedding_end`, `opensearch_start`/`opensearch_end`.
+- **`AnthropicLlmClient`**: logs `llm_start`, `llm_first_token` (streaming only), `llm_end`.
+- **Bug found and fixed before the numbers were trustworthy**: SLF4J MDC is thread-local, and `QuestionController.askStream()` runs the actual work on a spawned background thread (`new Thread(...)`) - so the requestId set by `RequestIdFilter` on the Tomcat request thread never reached `McpKnowledgeRetriever`/`AnthropicLlmClient` (they'd each generate their own uncorrelated fallback UUID), and `RequestIdFilter`'s own `response_end` timing was meaningless for this endpoint (the controller method returns the instant the `SseEmitter` is created, well before streaming finishes - confirmed empirically: response_end fired in 1-47ms while the real work continued for seconds afterward). Fixed: capture `MDC.get("requestId")` and a start timestamp in `askStream()` *before* spawning the thread, re-apply MDC inside `runStream()`, and log `end_to_end` explicitly from the `onComplete`/`onError` callbacks (the actual completion point). Verified the fix works: backend and MCP logs now show the *same* requestId for the same request.
+- **`docs/latency-report.md`**: 5 known questions run against the live stack (real OpenSearch + embedding-service + mcp-knowledge-server + real Claude streaming), 1 warm-up request discarded first (standard practice). Key finding: retrieval (embedding + OpenSearch + MCP round-trip) averages 78.4ms, ~1.7% of end-to-end latency - the LLM dominates (avg 4.49s total, 1.75s to first token). Documented practical implication: any future latency optimization work belongs on the LLM side, not retrieval.
+- Full test suites re-verified: backend 23/23, mcp-knowledge-server 6/6.
+
+### Files Modified
+- `backend/.../web/RequestIdFilter.java` - new.
+- `backend/.../retriever/McpKnowledgeRetriever.java` - MDC requestId, mcp_start/end logging.
+- `backend/.../llm/AnthropicLlmClient.java` - llm_start/first_token/end logging.
+- `backend/.../web/QuestionController.java` - MDC propagation fix + end_to_end logging for the streaming path.
+- `backend/src/main/resources/application.yml`, `mcp-knowledge-server/src/main/resources/application.yml` - console log pattern with `%X{requestId}`.
+- `mcp-knowledge-server/.../web/SearchKnowledgeController.java` - reads/propagates `X-Request-Id` via MDC.
+- `mcp-knowledge-server/.../embedding/HttpQueryEmbeddingProvider.java`, `.../repository/OpenSearchKnnRepository.java` - stage timing logs.
+- `docs/latency-report.md` - new.
+- `.claude/epcc-features.json` - F11 verified, MDC bug logged as a deviation.
+
+### Checkpoint Commit
+Not yet committed.
+
+### Handoff Notes
+**Resume at**: F12 (final E2E + docs) - the last feature closing out Etapa 1.
+**Blockers**: None.
+
+### Git State
+- `aloChatDue`: 8 commits. F11's changes uncommitted.
+
+### Next Session
+Commit F11, then F12: full manual E2E run, README/docs/local-run.md, Definition of Done validation.
+
+---

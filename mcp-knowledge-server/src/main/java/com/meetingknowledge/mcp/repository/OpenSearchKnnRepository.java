@@ -5,6 +5,8 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.meetingknowledge.mcp.model.KnowledgeChunk;
 import com.meetingknowledge.mcp.model.SearchQuery;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
@@ -34,6 +36,8 @@ import java.util.Map;
 @Component
 public class OpenSearchKnnRepository implements OpenSearchRepository {
 
+    private static final Logger log = LoggerFactory.getLogger(OpenSearchKnnRepository.class);
+
     private final String openSearchUrl;
     private final String index;
     private final String authHeader;
@@ -56,6 +60,8 @@ public class OpenSearchKnnRepository implements OpenSearchRepository {
 
     @Override
     public List<KnowledgeChunk> semanticSearch(SearchQuery query) {
+        long start = System.nanoTime();
+        log.info("stage=opensearch_start");
         try {
             // Fresh client per call, not a shared pooled one - see HttpQueryEmbeddingProvider
             // for why a reused java.net.http connection pool is unreliable against a local dev
@@ -81,7 +87,9 @@ public class OpenSearchKnnRepository implements OpenSearchRepository {
                         "OpenSearch returned " + response.statusCode() + ": " + response.body());
             }
 
-            return parseHits(response.body());
+            List<KnowledgeChunk> chunks = parseHits(response.body());
+            log.info("stage=opensearch_end elapsed_ms={}", (System.nanoTime() - start) / 1_000_000);
+            return chunks;
         } catch (IOException | InterruptedException e) {
             if (e instanceof InterruptedException) {
                 Thread.currentThread().interrupt();

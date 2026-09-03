@@ -2,6 +2,8 @@ package com.meetingknowledge.mcp.embedding;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
@@ -21,6 +23,8 @@ import java.time.Duration;
 @Component
 public class HttpQueryEmbeddingProvider implements QueryEmbeddingProvider {
 
+    private static final Logger log = LoggerFactory.getLogger(HttpQueryEmbeddingProvider.class);
+
     private final String embeddingServiceUrl;
     private final ObjectMapper objectMapper;
 
@@ -33,6 +37,8 @@ public class HttpQueryEmbeddingProvider implements QueryEmbeddingProvider {
 
     @Override
     public float[] embed(String question) {
+        long start = System.nanoTime();
+        log.info("stage=embedding_start");
         try {
             // A fresh client per call, not a shared pooled one: uvicorn drops reused HTTP/1.1
             // keep-alive connections from java.net.http's connection pool (EOFException on the
@@ -62,6 +68,7 @@ public class HttpQueryEmbeddingProvider implements QueryEmbeddingProvider {
             for (int i = 0; i < vector.length; i++) {
                 vector[i] = (float) vectorNode.get(i).asDouble();
             }
+            log.info("stage=embedding_end elapsed_ms={}", (System.nanoTime() - start) / 1_000_000);
             return vector;
         } catch (IOException | InterruptedException e) {
             if (e instanceof InterruptedException) {

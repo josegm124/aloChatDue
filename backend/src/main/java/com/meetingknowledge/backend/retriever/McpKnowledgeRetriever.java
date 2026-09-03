@@ -7,6 +7,7 @@ import com.meetingknowledge.backend.model.KnowledgeChunk;
 import com.meetingknowledge.backend.model.RetrievedContext;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.slf4j.MDC;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
@@ -45,7 +46,16 @@ public class McpKnowledgeRetriever implements KnowledgeRetriever {
 
     @Override
     public RetrievedContext retrieve(String question) {
-        String requestId = UUID.randomUUID().toString();
+        // Reuse the request-scoped id from RequestIdFilter (codex plan section 21: propagate Web
+        // -> Backend -> MCP) so backend and MCP logs correlate; fall back to a fresh one when
+        // called outside an HTTP request (e.g. this class's own unit tests).
+        String requestId = MDC.get("requestId");
+        if (requestId == null) {
+            requestId = UUID.randomUUID().toString();
+        }
+
+        long start = System.nanoTime();
+        log.info("stage=mcp_start");
         try {
             // Fresh client per call - see mcp-knowledge-server's HttpQueryEmbeddingProvider for
             // why a shared/pooled java.net.http connection is unreliable against some HTTP/1.1
@@ -64,7 +74,6 @@ public class McpKnowledgeRetriever implements KnowledgeRetriever {
                     .POST(HttpRequest.BodyPublishers.ofString(body))
                     .build();
 
-            log.debug("requestId={} calling MCP search_knowledge", requestId);
             HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
 
             if (response.statusCode() != 200) {
@@ -72,7 +81,9 @@ public class McpKnowledgeRetriever implements KnowledgeRetriever {
                         "requestId=" + requestId + " MCP returned " + response.statusCode() + ": " + response.body());
             }
 
-            return new RetrievedContext(parseChunks(response.body()));
+            RetrievedContext context = new RetrievedContext(parseChunks(response.body()));
+            log.info("stage=mcp_end elapsed_ms={}", (System.nanoTime() - start) / 1_000_000);
+            return context;
         } catch (IOException | InterruptedException e) {
             if (e instanceof InterruptedException) {
                 Thread.currentThread().interrupt();

@@ -1,6 +1,10 @@
 server:
   port: ${BACKEND_PORT:8080}
 
+logging:
+  pattern:
+    console: "%d{HH:mm:ss.SSS} %-5level [%X{requestId}] %logger{20} - %msg%n"
+
 mka:
   web:
     allowed-origin: ${WEB_APP_ORIGIN:http://localhost:5173}

@@ -267,13 +267,18 @@
       "dependencies": ["F09"],
       "blockedBy": [],
       "estimatedHours": 1,
-      "status": "pending",
+      "status": "verified",
+      "passes": true,
+      "verifiedAt": "2026-09-02T00:00:00Z",
       "planReference": "EPCC_PLAN.md#phase-11-latency-measurement",
       "acceptanceCriteria": [
         "Latency table produced covering MCP, embedding, OpenSearch, LLM first-token, LLM total, and end-to-end for a known-question set"
       ],
+      "deviations": [
+        "Found and fixed while instrumenting: the SSE endpoint's requestId (MDC, thread-local) does not cross into the background thread that does the real streaming work, and RequestIdFilter's own response_end fires almost instantly (the controller method returns as soon as the SseEmitter is created) - so naive instrumentation would have produced meaningless near-zero 'end-to-end' numbers and uncorrelated backend/MCP request ids. Fixed by capturing MDC's requestId + a start timestamp in the controller before spawning the thread, re-applying MDC inside it, and logging end_to_end explicitly from the stream's onComplete/onError callbacks."
+      ],
       "subtasks": [
-        {"name": "Instrument timestamps (codex plan section 20), run known-question set, produce latency table", "status": "pending", "estimatedHours": 1}
+        {"name": "Instrument timestamps (codex plan section 20), run known-question set, produce latency table", "status": "completed", "estimatedHours": 1.5, "evidence": "SLF4J MDC requestId propagated Web->Backend->MCP (RequestIdFilter, McpKnowledgeRetriever, SearchKnowledgeController); stage timing logs at every point plan §20 lists (request_received, mcp_start/end, embedding_start/end, opensearch_start/end, llm_start/first_token/end, end_to_end). Verified real cross-process correlation: same requestId appears in both backend and mcp-knowledge-server logs for the same request. docs/latency-report.md produced from 5 known real questions (1 warm-up discarded) against the live stack with real Claude streaming: retrieval (embedding+OpenSearch+MCP overhead) averages 78.4ms (~1.7% of end-to-end), LLM generation dominates at ~4.49s average, time-to-first-token averages 1.75s."}
       ]
     },
     {
