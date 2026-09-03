@@ -357,3 +357,42 @@ Not yet committed.
 Commit F08. Then: wait for the API key (F07), or start F10's resiliency test matrix early against what already exists (OpenSearch down / MCP down / empty question / 0 chunks all already testable without F07).
 
 ---
+
+## Session 11: COMMIT F08 + CODE F07 — 2026-09-02
+
+### Summary
+Committed F08 (`99539f5`). User provided the Anthropic API key and explicitly requested "the cheapest model after Haiku" - loaded the `claude-api` skill to confirm current model IDs/pricing rather than trusting memory, confirmed Sonnet 5 ($2/$10 per MTok) is the tier directly above Haiku 4.5 ($1/$5), and that an explicit user cost instruction overrides the skill's own claude-opus-5 default. Implemented F07 (real LLM adapter) and verified it against the live full stack with a real Claude call.
+
+### Feature Progress
+- F07: verified (2/2 subtasks complete).
+
+### Work Completed
+- **Security**: confirmed root `.env` is gitignored (`git check-ignore -v`) before writing the API key there - never echoed the key in any chat message or committed file.
+- **`AnthropicLlmClient`**: uses `anthropic-java` 2.34.0 (added to `backend/pom.xml`), model `claude-sonnet-5`, plain non-streaming `client.messages().create(...)` call, `maxTokens=2048`.
+- **Provider selection**: `FakeLlmClient` and `AnthropicLlmClient` both `@Component` with `@ConditionalOnProperty(name = "mka.llm.provider", ...)` - `fake` (default, `matchIfMissing=true`) vs `anthropic`. This IS the plan's "LlmClientFactory" (codex plan §16) done the Spring-idiomatic way: exactly one `LlmClient` bean exists at a time, chosen by `LLM_PROVIDER`, no separate factory class needed.
+- **Real E2E, manual first**: started the full live stack (OpenSearch + embedding-service + mcp-knowledge-server + backend with `LLM_PROVIDER=anthropic`), asked "¿Qué cabeceras requiere el login?" - Claude answered in Spanish, direct-answer-first, correctly citing `Content-Type`/`Accept`/`Authorization` from the real retrieved chunk, and **honestly flagged** that the context didn't confirm these headers were login-specific rather than asserting it - exactly the "no inventes... si el contexto no contiene la respuesta, dilo claramente" behavior the prompt asks for.
+- **Automated**: `QuestionControllerAnthropicLiveIntegrationTest` (new, excluded from the default suite like its F05 sibling - needs `LLM_PROVIDER=anthropic` + a real key, not just infra) asserts the answer is NOT the `FakeLlmClient` sentinel string and DOES contain the real chunk's header names. 1/1 passing.
+- Re-verified the default `mvn test` (no infra, no API key, `LLM_PROVIDER` unset) still passes 18/18 with `FakeLlmClient` auto-selected - confirms the conditional-bean provider switch doesn't leak into the fast test tier.
+
+### Files Modified
+- `backend/pom.xml` - `anthropic-java` 2.34.0 dependency.
+- `backend/.../llm/AnthropicLlmClient.java` - new.
+- `backend/.../llm/FakeLlmClient.java` - added `@ConditionalOnProperty`.
+- `backend/src/test/java/.../web/QuestionControllerAnthropicLiveIntegrationTest.java` - new.
+- `.env` (repo root, gitignored, NOT committed) - `LLM_PROVIDER=anthropic`, `LLM_API_KEY=...`.
+- `.claude/epcc-features.json` - F07 verified.
+
+### Checkpoint Commit
+Not yet committed - F07's code changes pending (the `.env` itself is correctly never staged).
+
+### Handoff Notes
+**Resume at**: F09 (streaming) is next in plan order and now unblocked (F07 done). F10 (resiliency) can also proceed.
+**Blockers**: None remaining for the rest of Etapa 1.
+
+### Git State
+- `aloChatDue`: 5 commits. F07's code changes uncommitted; `.env` correctly untracked (gitignored).
+
+### Next Session
+Commit F07. Then F09 (streaming) or F10 (resiliency) - both unblocked now.
+
+---

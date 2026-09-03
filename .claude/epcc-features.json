@@ -173,17 +173,23 @@
       "implementationOrder": 8,
       "dependencies": ["F06"],
       "blockedBy": [],
-      "externalBlocker": "Anthropic API key not yet provided by user",
       "estimatedHours": 3,
-      "status": "blocked",
+      "status": "verified",
+      "passes": true,
+      "verifiedAt": "2026-09-02T00:00:00Z",
       "planReference": "EPCC_PLAN.md#phase-7-real-llm-adapter-blocked-on-anthropic-api-key",
       "acceptanceCriteria": [
         "Gate 7: the final answer uses information from the retrieved chunks",
         "Changing LLM_PROVIDER requires no changes to QuestionController, KnowledgeEngine, McpKnowledgeRetriever, MCP, OpenSearch adapter, or Web App"
       ],
+      "deviations": [
+        "Model: claude-sonnet-5 (cheapest tier above Haiku 4.5, $2/$10 per MTok), per explicit user instruction - overrides the claude-api skill's own default of claude-opus-5 (the skill's default is explicitly a 'unless the user names a different model' rule, and a cost-tier instruction counts as that).",
+        "LlmClientFactory implemented as Spring @ConditionalOnProperty on FakeLlmClient (mka.llm.provider=fake, matchIfMissing=true) and AnthropicLlmClient (mka.llm.provider=anthropic) rather than a separate factory class - exactly one LlmClient bean exists at a time, selected by config, achieving the plan's intent idiomatically without extra boilerplate.",
+        "API key stored in a root .env (gitignored, confirmed via git check-ignore before writing) - never echoed in chat or committed. Loaded via `set -a; source .env; set +a` before `mvn spring-boot:run`, same pattern as OPENSEARCH_PASSWORD."
+      ],
       "subtasks": [
-        {"name": "Implement AnthropicLlmClient + LlmClientFactory keyed off LLM_PROVIDER", "status": "pending", "estimatedHours": 2},
-        {"name": "E2E test: question -> retrieval -> prompt -> Claude -> grounded answer", "status": "pending", "estimatedHours": 1}
+        {"name": "Implement AnthropicLlmClient + LlmClientFactory keyed off LLM_PROVIDER", "status": "completed", "estimatedHours": 2, "evidence": "Compiles against anthropic-java 2.34.0; default mvn test 18/18 green with FakeLlmClient active (LLM_PROVIDER unset/fake)"},
+        {"name": "E2E test: question -> retrieval -> prompt -> Claude -> grounded answer", "status": "completed", "estimatedHours": 1, "evidence": "Manual: real question -> Claude answer citing Content-Type/Accept/Authorization headers verbatim from the retrieved chunk, in Spanish, direct-answer-first, honestly flagging context ambiguity rather than inventing. Automated: QuestionControllerAnthropicLiveIntegrationTest (excluded from default suite, run explicitly with LLM_PROVIDER=anthropic set) asserts the answer is NOT the FakeLlmClient sentinel and DOES contain the real chunk's header names - 1/1 passing."}
       ]
     },
     {
