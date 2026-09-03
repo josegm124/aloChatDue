@@ -1,29 +1,28 @@
-# Implementation: F03 — MCP + OpenSearch real integration
+# Implementation: F04 — MCP Client in Spring
 
-**Mode**: default | **Date**: 2026-09-02 | **Status**: Complete (F02 skipped for now, by user instruction)
+**Mode**: default | **Date**: 2026-09-02 | **Status**: Complete
 
-## 1. Changes (4 new files, 2 rewired, 1 deleted, 2 pom.xml bumped)
-**Created**: `embedding-service/` (FastAPI + sentence-transformers sidecar — `POST /embed`, `GET /health`, Dockerfile, docker-compose.yml).
-**Created**: `mcp-knowledge-server/.../embedding/{QueryEmbeddingProvider,HttpQueryEmbeddingProvider}.java`.
-**Created**: `mcp-knowledge-server/.../repository/OpenSearchKnnRepository.java` — replaces `StubOpenSearchRepository.java` (deleted).
-**Modified**: `KnowledgeSearchService.java` — real embed-then-search flow, configurable `top-k`.
-**Modified**: `backend/pom.xml`, `mcp-knowledge-server/pom.xml` — `java.version` 17 → 21 (user installed JDK 21 mid-session; resolves F01's logged deviation).
+## 1. Changes (5 files: 3 new, 1 modified, 1 deleted)
+**Created**: `McpKnowledgeRetriever.java`, `McpUnavailableException.java`, `GlobalExceptionHandler.java`, `McpKnowledgeRetrieverTest.java` (4 tests).
+**Modified**: `KnowledgeChunk.java` (added `document` field, matching what MCP actually returns).
+**Deleted**: `StubKnowledgeRetriever.java` (superseded).
 
 ## 2. Quality
-**Tests**: `mvn test` 3/3 green on both modules, JDK 21.
-**Manual E2E validation (real, not mocked)**: `docker compose up -d` for `embedding-service`; started `mcp-knowledge-server` against the live `opensearch-node` container (467 docs). Three real questions against `finkok-manual` all returned topically correct top-3 chunks at ~0.91–0.92 cosine score. Blank-question → 400 preserved. Index count unchanged (467) after querying.
+**Tests**: backend `mvn test` 10/10 (4 new: success/requestId/500/connection-refused, via a JDK-built-in `HttpServer` fake MCP — no new test dependency, exercises real HTTP/parsing code).
+**Real E2E** (all services live — `opensearch-node`, `embedding-service`, `mcp-knowledge-server`, `backend`): `POST /api/questions` real question → `{"answer":"Context received: 3 chunks"}`. Killed MCP → same endpoint → `503 {"error":"Knowledge base unavailable"}`.
 
 ## 3. Decisions
-**Scope order**: F02 (Contracts, pure documentation) skipped for now per explicit user instruction, jumping to F03. Not a technical blocker — F01's interfaces already function as the de facto contract.
-**Bug found and fixed, not anticipated by the plan**: `java.net.http.HttpClient`'s default settings silently drop the POST body against uvicorn (plaintext HTTP/2 upgrade attempt confuses it), and even after forcing HTTP/1.1, a *shared* client's pooled keep-alive connection throws `EOFException` on the second call onward. Fix: force `HTTP_1_1` and build a fresh `HttpClient` per call in both new HTTP-calling classes — negligible overhead at one call per question, avoids fighting the JDK's restricted-header list (can't set `Connection: close` directly).
+**Error mapping**: `McpUnavailableException` → `503` via `@RestControllerAdvice`, closing the gap `docs/contracts.md` had explicitly marked "⏳ F04" — not scope creep, it's what this feature's acceptance criteria implies.
+**No retries**: per plan §26 ("no agregar retries agresivos") — a failure surfaces immediately as 503, no automatic retry.
+**KnowledgeChunk gained `document`**: internal backend model, not the external Web contract (§1 of docs/contracts.md is untouched) — safe to extend now that real MCP responses are being parsed.
 
 ## 4. Handoff
-**Run**: user's call — backfill F02 (Contracts) or continue to F04 (MCP Client in Spring).
-**Blockers**: None. `embedding-service` and `opensearch-node` running in Docker; `mcp-knowledge-server` stopped after validation.
-**TODOs**: Still zero commits on this repo despite F00/F01/F03 all verified — worth raising with the user.
+**Run**: user's call — commit now, or continue to F05 (KnowledgeEngine orchestration, FakeLlmClient) — note F04's manual E2E test already covers most of what F05 asks for.
+**Blockers**: None.
+**TODOs**: `.gitignore`/tsbuildinfo cleanup from earlier still uncommitted alongside F04.
 
 ---
 
 ## Context Used
-**Planning**: EPCC_PLAN.md §Phase 3 (Gate 3, Task 9a/9b embedding-service decision from the earlier AWS-portability discussion)
-**Exploration**: docs/current-rag-discovery.md (exact query text, model, no-normalization, k=3, no-filter, knn DSL — all reproduced verbatim)
+**Planning**: EPCC_PLAN.md §Phase 4 (Gate 4)
+**Exploration**: docs/contracts.md §2-3 (search_knowledge contract, error-code table)

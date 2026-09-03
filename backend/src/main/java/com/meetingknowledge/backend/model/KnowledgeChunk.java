@@ -8,6 +8,7 @@ public record KnowledgeChunk(
         String text,
         Double score,
         String source,
+        String document,
         Map<String, Object> metadata
 ) {
 }

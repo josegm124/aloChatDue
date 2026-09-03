@@ -28,7 +28,7 @@ class DtoSerializationTest {
     @Test
     void knowledgeChunkRoundTripsThroughJson() throws Exception {
         KnowledgeChunk original = new KnowledgeChunk(
-                "doc.pdf::1", "chunk text", 0.92, "proveedor", java.util.Map.of("chunk_index", 1));
+                "doc.pdf::1", "chunk text", 0.92, "proveedor", "doc.pdf", java.util.Map.of("chunk_index", 1));
 
         String json = mapper.writeValueAsString(original);
         KnowledgeChunk roundTripped = mapper.readValue(json, KnowledgeChunk.class);

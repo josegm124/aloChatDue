@@ -109,14 +109,17 @@
       "dependencies": ["F03"],
       "blockedBy": [],
       "estimatedHours": 2,
-      "status": "pending",
+      "status": "verified",
+      "passes": true,
+      "verifiedAt": "2026-09-02T00:00:00Z",
       "planReference": "EPCC_PLAN.md#phase-4-mcp-client-in-spring",
       "acceptanceCriteria": [
         "Gate 4: a test from Spring obtains real chunks through the MCP; no direct Spring -> OpenSearch access exists"
       ],
+      "note": "Manual real E2E test (backend -> MCP -> OpenSearch, MCP-down -> 503) also incidentally satisfies most of F05's Gate 5 criteria - not marked verified yet since F05 hasn't been formally run, but worth knowing when picking F05 next.",
       "subtasks": [
-        {"name": "Implement McpKnowledgeRetriever (timeout, error mapping, requestId propagation)", "status": "pending", "estimatedHours": 1.5},
-        {"name": "Integration test: Spring -> MCP -> real chunks", "status": "pending", "estimatedHours": 0.5}
+        {"name": "Implement McpKnowledgeRetriever (timeout, error mapping, requestId propagation)", "status": "completed", "estimatedHours": 1.5, "evidence": "McpUnavailableException + GlobalExceptionHandler (503), X-Request-Id header per call, fresh HttpClient per call (same pattern as F03's fix), StubKnowledgeRetriever deleted"},
+        {"name": "Integration test: Spring -> MCP -> real chunks", "status": "completed", "estimatedHours": 0.5, "evidence": "4 deterministic tests (JDK HttpServer fake MCP: success/requestId/500/connection-refused), all green; PLUS real E2E: POST /api/questions with mcp-knowledge-server+embedding-service+OpenSearch all live -> {\"answer\":\"Context received: 3 chunks\"}; MCP killed -> 503 {\"error\":\"Knowledge base unavailable\"}"}
       ]
     },
     {

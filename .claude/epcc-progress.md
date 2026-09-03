@@ -204,3 +204,46 @@ User chose: backfill F02, then commit, then F04. Wrote docs/contracts.md documen
 First commit (F00+F01+F02+F03 all verified), then F04 (MCP Client in Spring).
 
 ---
+
+## Session 7: COMMIT + CODE F04 — 2026-09-02
+
+### Summary
+First commit made (`b0743b8`, 63 files, F00-F03). Then F04: real `McpKnowledgeRetriever` in the backend, replacing `StubKnowledgeRetriever`. Verified both with deterministic JDK-HttpServer-backed tests and a genuine E2E run against all live services.
+
+### Feature Progress
+- F04: verified (2/2 subtasks complete).
+
+### Work Completed
+- **First commit** `b0743b8`: F00-F03, 63 files. Caught and fixed a minor leak (`web-app/tsconfig.tsbuildinfo`, a `tsc` build artifact) - added `*.tsbuildinfo` to `.gitignore` and untracked it (staged for the next commit).
+- **`backend/.../model/KnowledgeChunk.java`**: added `document` field (MCP already returns it; backend's stub-era record didn't carry it). Updated the one existing constructor call site (`DtoSerializationTest`).
+- **`McpKnowledgeRetriever`** (replaces `StubKnowledgeRetriever`, deleted): real HTTP client to the MCP's `search_knowledge` contract (docs/contracts.md), `X-Request-Id` header per call for correlation, fresh `HttpClient` per call (same connection-reuse defensive pattern as F03), no retries (per plan: "no agregar retries agresivos").
+- **`McpUnavailableException`** + **`GlobalExceptionHandler`** (`@RestControllerAdvice`): maps MCP/OpenSearch failures to `503 {"error":"Knowledge base unavailable"}`, closing a gap `docs/contracts.md` had marked "⏳ F04".
+- **`McpKnowledgeRetrieverTest`** (4 tests, JDK built-in `com.sun.net.httpserver.HttpServer` as a fake MCP - no new test dependency): success path with full chunk/metadata parsing, `X-Request-Id` propagation, non-200 → `McpUnavailableException`, connection-refused → `McpUnavailableException`. All green.
+- **Real E2E verification** (not just tests): started `mcp-knowledge-server` + `backend` against live `opensearch-node` + `embedding-service`. `POST /api/questions` with a real question → `{"answer":"Context received: 3 chunks"}` (FakeLlmClient still wired, as expected pre-F07). Killed the MCP process → same endpoint → `503 {"error":"Knowledge base unavailable"}`. Backend `mvn test`: 10/10 green.
+
+### Files Modified
+- `backend/.../model/KnowledgeChunk.java` - added `document` field.
+- `backend/.../retriever/McpKnowledgeRetriever.java`, `McpUnavailableException.java` - new; `StubKnowledgeRetriever.java` - deleted.
+- `backend/.../web/GlobalExceptionHandler.java` - new.
+- `backend/src/test/java/.../retriever/McpKnowledgeRetrieverTest.java` - new (4 tests).
+- `backend/src/test/java/.../model/DtoSerializationTest.java` - updated call site for the new `document` field.
+- `.gitignore` - added `*.tsbuildinfo`; `web-app/tsconfig.tsbuildinfo` untracked (staged, not yet committed).
+- `.claude/epcc-features.json` - F04 verified.
+
+### Note for next session
+F04's manual E2E test (`POST /api/questions` → real MCP → real OpenSearch → `FakeLlmClient` → HTTP response) already satisfies most of what F05's Gate 5 asks for. When picking F05, check whether it's mostly just formalizing what's already proven here rather than new work.
+
+### Checkpoint Commit
+Not yet committed (F04's changes + the tsbuildinfo cleanup are staged/pending). Ready for a commit whenever the user wants one.
+
+### Handoff Notes
+**Resume at**: user's call - F05 next in plan order, or commit first.
+**Blockers**: None. All Docker services (`opensearch-node`, `embedding-service`) still running; `mcp-knowledge-server` and `backend` processes stopped after verification (restart both with `mvn spring-boot:run`, JAVA_HOME set to the JDK 21 path, `OPENSEARCH_PASSWORD` env var for the MCP one).
+
+### Git State
+- `aloChatDue`: 1 commit (`b0743b8`). F04 changes + `.gitignore`/tsbuildinfo cleanup uncommitted.
+
+### Next Session
+Confirm with user: commit F04 now, or continue to F05 first.
+
+---
