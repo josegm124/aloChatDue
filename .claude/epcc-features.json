@@ -194,13 +194,19 @@
       "dependencies": ["F05"],
       "blockedBy": [],
       "estimatedHours": 2,
-      "status": "pending",
+      "status": "verified",
+      "passes": true,
+      "verifiedAt": "2026-09-02T00:00:00Z",
       "planReference": "EPCC_PLAN.md#phase-8-web-app-wiring",
       "acceptanceCriteria": [
         "Gate 8: from the browser, writing a question and pressing Ask produces a real OpenSearch-grounded answer"
       ],
+      "deviations": [
+        "Found via real headless-Chrome testing (curl-based backend tests never would have caught this): the backend had no CORS configuration, so the browser blocked every request from the web-app's origin (localhost:5173 -> localhost:8080) with a preflight failure. Fixed with a WebMvcConfigurer CORS mapping on /api/**, allowed origin configurable via WEB_APP_ORIGIN (default http://localhost:5173, added to .env.example) - not hardcoded, per plan section 6.",
+        "QuestionForm now clears the input field after a successful submit (small UX improvement beyond the plan's literal wording, but directly serves 'permitir nueva pregunta')."
+      ],
       "subtasks": [
-        {"name": "Connect QuestionForm/AnswerPanel to /api/questions; idle/loading/success/error states; block double-submit", "status": "pending", "estimatedHours": 2}
+        {"name": "Connect QuestionForm/AnswerPanel to /api/questions; idle/loading/success/error states; block double-submit", "status": "completed", "estimatedHours": 2.5, "evidence": "Verified end-to-end in a real headless Chrome browser (Puppeteer) driving the actual running app against live backend+MCP+OpenSearch+embedding-service, not mocks: idle placeholder shown; Enter submits and shows loading with button disabled; real answer with non-zero chunk count displayed; field clears and button re-enables after success; rapid double-click during loading doesn't crash and only the intended new request completes; error path independently verified against the pre-CORS-fix state (showed 'No se pudo conectar con el servidor.'); no console errors besides a harmless missing favicon.ico. npm run build clean."}
       ]
     },
     {

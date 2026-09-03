@@ -317,3 +317,43 @@ Not yet committed.
 Confirm with user: commit F06, then pick F08 (doesn't need the API key) while F07 waits.
 
 ---
+
+## Session 10: CODE F08 — 2026-09-02
+
+### Summary
+Committed F06 (`08589d1`). Then F08 (Web App wiring), chosen over F07 since it doesn't need the Anthropic API key. Built the full idle/loading/success/error state machine and, critically, **actually tested it in a real headless Chrome browser via Puppeteer** (per the `run` skill's guidance for UI changes) rather than trusting `npm run build` alone - this caught a real bug that curl-based backend testing structurally cannot catch.
+
+### Feature Progress
+- F08: verified (1/1 subtask, done at 2.5h vs. planned 2h - the extra 0.5h was the CORS debugging round-trip).
+
+### Work Completed
+- **`ApiClient.ts`**: added `ApiError` class carrying the HTTP status (0 for network failure), so the UI can show status-specific messages.
+- **`QuestionForm.tsx`**: Enter submits (Shift+Enter for newline), submit disabled while loading or blank, clears the field after a successful submit.
+- **`AnswerPanel.tsx`** + **`types.ts`**: `QuestionStatus` = idle/loading/success/error; loading shows "Pensando...", error shows a Spanish message, the last answer stays visible through a subsequent question's loading/error (per plan's "conservar la respuesta visible").
+- **`App.tsx`**: orchestrates the state machine, maps `ApiError` status codes to Spanish messages (400/503/502/network), has a defense-in-depth guard against concurrent submits beyond what `QuestionForm`'s own `disabled` prop already blocks.
+- **Real bug found via browser testing, not curl**: the backend had **no CORS configuration**. Chrome blocked every request from the web-app's origin with a preflight failure - `curl` never exercises CORS (it's a browser-enforced policy), so none of the earlier backend-only verification could have caught this. Fixed: `WebConfig` (`WebMvcConfigurer`) allowing `WEB_APP_ORIGIN` (configurable, defaults to `http://localhost:5173`, added to `.env.example`) on `/api/**`.
+- **Verification method**: wrote a Puppeteer script (`google-chrome` + `puppeteer-core`, installed ad hoc in the scratchpad, not added to the repo) that drives the actual running app: types a question, presses Enter, watches for the loading state, waits for a real answer, checks the field clears and the button re-enables, then does a genuine double-click during loading and confirms only one request lands and the app recovers cleanly. All against the live full stack (OpenSearch + embedding-service + mcp-knowledge-server + backend + Vite dev server). Confirmed zero console errors besides a harmless missing favicon.
+
+### Files Modified
+- `backend/.../web/WebConfig.java` - new (CORS).
+- `backend/src/main/resources/application.yml`, `.env.example` - `WEB_APP_ORIGIN`.
+- `web-app/src/api/ApiClient.ts` - `ApiError` class.
+- `web-app/src/components/QuestionForm.tsx` - Enter-to-submit, clear-on-submit, disabled states.
+- `web-app/src/components/AnswerPanel.tsx`, `web-app/src/types.ts` (new) - status-aware rendering.
+- `web-app/src/App.tsx` - state machine + error message mapping.
+- `.claude/epcc-features.json` - F08 verified, both real findings logged as deviations.
+
+### Checkpoint Commit
+Not yet committed.
+
+### Handoff Notes
+**Resume at**: F07 (real LLM adapter) still blocked on the Anthropic API key; F09 (streaming) also needs F07 first. Remaining unblocked plan-order work is thin until the key arrives - F10/F11 (resiliency, latency) also sit downstream of F09.
+**Blockers**: F07 needs the Anthropic API key from the user.
+
+### Git State
+- `aloChatDue`: 4 commits. F08's changes uncommitted.
+
+### Next Session
+Commit F08. Then: wait for the API key (F07), or start F10's resiliency test matrix early against what already exists (OpenSearch down / MCP down / empty question / 0 chunks all already testable without F07).
+
+---

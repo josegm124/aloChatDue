@@ -2,6 +2,8 @@ server:
   port: ${BACKEND_PORT:8080}
 
 mka:
+  web:
+    allowed-origin: ${WEB_APP_ORIGIN:http://localhost:5173}
   mcp:
     server-url: ${MCP_SERVER_URL:http://localhost:8081}
   llm:
