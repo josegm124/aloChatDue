@@ -86,7 +86,15 @@ npm install   # first time only
 npm run dev
 ```
 
-Open `http://localhost:5173`, type a question, press Enter (or click Ask). The answer streams in as it's generated.
+Open `http://localhost:5173`. Type a question and press Enter (or click Ask), **or** hold the
+🎤 button, speak, and release — either way the answer streams in as it's generated.
+
+Voice input requires **Chrome or Edge** (the Web Speech API isn't implemented elsewhere - the mic
+button doesn't render in unsupported browsers, typed input still works everywhere) and mic
+permission when the browser's own prompt appears. Speech is sent to Google's servers for
+recognition (how Chrome's implementation works) - this is a placeholder choice, not the final
+one; see `web-app/src/speech/SpeechToTextProvider.ts` if you want to swap in a different provider
+later.
 
 ## Stopping everything
 
@@ -108,8 +116,17 @@ mvn test -Dtest=QuestionControllerAnthropicLiveIntegrationTest  # needs steps 2-
 mvn test -Dtest=QuestionControllerStreamLiveIntegrationTest  # needs steps 2-4 running
 ```
 
+## Web app test suite
+
+```bash
+cd web-app
+npm test   # vitest, no infra or microphone needed - fake SpeechToTextProvider doubles cover the voice logic
+```
+
 ## Troubleshooting
 
 - **`mvn spring-boot:run` uses the wrong Java version**: this project targets Java 21. If your default `java -version` shows something else, set `JAVA_HOME` to a JDK 21 install before running Maven.
 - **MCP or backend hangs / errors talking to a dependency**: check `docker ps` — both `opensearch-node` and `embedding-service` need to show `Up`. A stopped OpenSearch or embedding-service produces a controlled `503` from the backend within ~150ms, not a hang (see `docs/latency-report.md` and the resiliency notes in `.claude/epcc-progress.md` Session 13).
 - **CORS error in the browser console**: `WEB_APP_ORIGIN` (backend) must match the URL the web app is actually served from (default `http://localhost:5173`).
+- **No mic button visible**: the browser doesn't implement `SpeechRecognition`/`webkitSpeechRecognition` - use Chrome or Edge. Typed input still works.
+- **"No se pudo acceder al micrófono"**: mic permission was denied - check the browser's site settings for `localhost:5173` and allow the microphone, then reload.

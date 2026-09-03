@@ -792,3 +792,39 @@ Committing now (tracking-only change).
 F17, same session, no stopping - closes out Etapa 2.
 
 ---
+
+## Session 22: CODE F17 — Etapa 2 complete — 2026-09-03
+
+### Summary
+Final feature of Etapa 2. Updated `README.md` and `docs/local-run.md` for voice input. **All 5 Etapa 2 features (F13-F17) are verified — 18/18 features across both etapas.**
+
+### Feature Progress
+- F17: verified (1/1 subtask). **Etapa 2 complete.**
+
+### Work Completed
+- `README.md`: architecture diagram now shows the voice input path; intro reframed to cover both etapas (was "Etapa 1" title, now just the project name with an Etapa 1/Etapa 2 summary); browser/mic-permission requirement added to "Running it locally"; "What's real vs. stubbed" gained two voice-specific entries (Web Speech API as a placeholder STT choice behind a swappable interface, real-transcription-quality not yet verified in this environment); "Out of scope" broadened to cover automatic question detection, multi-speaker capture, cloud STT.
+- `docs/local-run.md`: step 6 now documents holding the mic button as an alternative to typing, with the Chrome/Edge + permission requirement and a note that speech goes through Google's servers (how Chrome's implementation works) as a placeholder, not final, choice. New "Web app test suite" section (`npm test`, no infra/mic needed). Two new troubleshooting entries (mic button not rendering, permission denied).
+
+### Files Modified
+- `README.md`, `docs/local-run.md` - updated for voice input.
+- `.claude/epcc-features.json` - F17 verified.
+
+### Checkpoint Commit
+Committing now - closes out Etapa 2.
+
+### Etapa 2 summary (F13-F17)
+- **F13**: `SpeechToTextProvider` abstraction + `WebSpeechProvider` + `useSpeechToText` hook. First unit tests added to `web-app` (Vitest + Testing Library).
+- **F14**: `MicButton` push-to-talk UI, wired into `QuestionForm`'s existing submit path unchanged. Verified mechanically in real headless Chrome with fake-media-stream flags.
+- **F15**: Spanish error-code mapping (`speechErrorMessageFor`) + silent-error filtering (no-speech/aborted don't interrupt the user). Testability fix: `MicButton` gained an injectable `provider` prop.
+- **F16**: Full voice-to-answer E2E proof via a scripted mock of `window.SpeechRecognition` (not a full audio pipeline) - every line of this project's own code ran for real against the live backend/MCP/OpenSearch/Claude Haiku stack. Real-microphone transcription quality explicitly left to the user.
+- **F17**: Docs.
+
+**Total real gaps found and fixed across Etapa 2**: none required backend changes (as designed - `backend/`, `mcp-knowledge-server/`, `embedding-service/` were never touched this stage), confirming the plan's central premise (voice reduces to producing a `question` string) held up in practice, not just in theory.
+
+### Handoff Notes
+**Etapa 2 is done.** Next real milestone per the original codex plan's own framing would be whatever comes after voice input (not specified anywhere in the source material - genuinely open). Also still outstanding from Etapa 1's hardening list: real MCP Streamable HTTP transport, chunk-window expansion, AWS deployment for `embedding-service` (discussed earlier, not started), real-microphone verification of Etapa 2's voice input (the user's own next step).
+
+### Next Session
+Whatever the user wants next.
+
+---

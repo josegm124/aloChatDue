@@ -611,7 +611,7 @@
       ],
       "blockedBy": [],
       "estimatedHours": 0.5,
-      "status": "pending",
+      "status": "verified",
       "planReference": "EPCC_PLAN.md#phase-e-docs",
       "acceptanceCriteria": [
         "README.md/docs/local-run.md document the Chrome/Edge requirement, mic permission, and the future STT-swap point"
@@ -619,10 +619,13 @@
       "subtasks": [
         {
           "name": "Update README.md/docs/local-run.md with browser requirement, mic permission, and future STT-swap note",
-          "status": "pending",
-          "estimatedHours": 0.5
+          "status": "completed",
+          "estimatedHours": 0.5,
+          "evidence": "README.md: updated architecture diagram to include voice input, Chrome/Edge + mic permission requirement, STT-swap-point note, real-transcription-not-yet-verified caveat, updated Out of scope section. docs/local-run.md: voice usage instructions in step 6, web-app test suite section (npm test), 2 new troubleshooting entries (no mic button, permission denied)."
         }
-      ]
+      ],
+      "passes": true,
+      "verifiedAt": "2026-09-03T00:00:00Z"
     }
   ]
 }
