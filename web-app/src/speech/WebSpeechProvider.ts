@@ -25,6 +25,17 @@ export class WebSpeechProvider implements SpeechToTextProvider {
       return;
     }
 
+    // A stale instance can still be alive here if a prior press's "end" event hasn't fired yet
+    // (e.g. a fast release-then-repress) - abort() it so it can't hold the mic or fire callbacks
+    // into a session that's no longer the active one.
+    if (this.recognition) {
+      const stale = this.recognition;
+      stale.onend = null;
+      stale.onerror = null;
+      stale.onresult = null;
+      stale.abort();
+    }
+
     const recognition = new Recognition();
     recognition.continuous = true;
     recognition.interimResults = true;

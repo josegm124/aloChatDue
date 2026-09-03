@@ -58,6 +58,19 @@ describe("useSpeechToText", () => {
     expect(result.current.errorCode).toBe("not-allowed");
   });
 
+  it("ignores a second start() call while already listening (guards against a duplicate press event)", () => {
+    const provider = new FakeProvider();
+    const startSpy = vi.spyOn(provider, "start");
+    const { result } = renderHook(() => useSpeechToText(provider));
+
+    act(() => {
+      result.current.start(vi.fn());
+      result.current.start(vi.fn());
+    });
+
+    expect(startSpy).toHaveBeenCalledTimes(1);
+  });
+
   it("reports unsupported providers immediately without calling provider.start", () => {
     const provider = new FakeProvider();
     provider.isSupported = false;

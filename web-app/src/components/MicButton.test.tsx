@@ -32,7 +32,7 @@ describe("MicButton", () => {
     const onTranscriptReady = vi.fn();
     render(<MicButton disabled={false} onTranscriptReady={onTranscriptReady} onError={vi.fn()} provider={provider} />);
 
-    fireEvent.mouseDown(screen.getByRole("button"));
+    fireEvent.pointerDown(screen.getByRole("button"));
     act(() => provider.callbacks?.onFinalResult("¿cómo se factura una orden?"));
 
     expect(onTranscriptReady).toHaveBeenCalledWith("¿cómo se factura una orden?");
@@ -43,7 +43,7 @@ describe("MicButton", () => {
     const onTranscriptReady = vi.fn();
     render(<MicButton disabled={false} onTranscriptReady={onTranscriptReady} onError={vi.fn()} provider={provider} />);
 
-    fireEvent.mouseDown(screen.getByRole("button"));
+    fireEvent.pointerDown(screen.getByRole("button"));
     act(() => provider.callbacks?.onFinalResult(""));
 
     expect(onTranscriptReady).not.toHaveBeenCalled();
@@ -54,7 +54,7 @@ describe("MicButton", () => {
     const onError = vi.fn();
     render(<MicButton disabled={false} onTranscriptReady={vi.fn()} onError={onError} provider={provider} />);
 
-    fireEvent.mouseDown(screen.getByRole("button"));
+    fireEvent.pointerDown(screen.getByRole("button"));
     act(() => provider.callbacks?.onError(code));
 
     expect(onError).not.toHaveBeenCalled();
@@ -65,7 +65,7 @@ describe("MicButton", () => {
     const onError = vi.fn();
     render(<MicButton disabled={false} onTranscriptReady={vi.fn()} onError={onError} provider={provider} />);
 
-    fireEvent.mouseDown(screen.getByRole("button"));
+    fireEvent.pointerDown(screen.getByRole("button"));
     act(() => provider.callbacks?.onError("not-allowed"));
 
     expect(onError).toHaveBeenCalledWith("not-allowed");
@@ -75,7 +75,7 @@ describe("MicButton", () => {
     const provider = new FakeProvider();
     render(<MicButton disabled={false} onTranscriptReady={vi.fn()} onError={vi.fn()} provider={provider} />);
 
-    fireEvent.mouseDown(screen.getByRole("button"));
+    fireEvent.pointerDown(screen.getByRole("button"));
     expect(screen.getByRole("button").textContent).toBe("Escuchando...");
 
     act(() => provider.callbacks?.onInterimResult("¿cómo se"));
