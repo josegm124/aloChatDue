@@ -728,3 +728,37 @@ Committing now.
 F15, same session, no stopping.
 
 ---
+
+## Session 20: CODE F15 — 2026-09-03
+
+### Summary
+Mic permission + STT error handling: real Spanish error-code mapping replacing F14's placeholder, plus a scoped improvement - filtering out "silent" error codes (no-speech, aborted) that shouldn't interrupt the user with a red banner.
+
+### Feature Progress
+- F15: verified (1/1 subtask).
+
+### Work Completed
+- `speech/errorMessages.ts`: `speechErrorMessageFor(errorCode)` maps the Web Speech API's real error codes (`not-allowed`, `service-not-allowed`, `audio-capture`, `network`, `language-not-supported`, plus this project's own `not-supported`) to friendly Spanish text, generic fallback for anything else - same pattern as `ApiClient.ts`'s `ApiError` handling.
+- `MicButton.tsx`: added `SILENT_ERROR_CODES` (`no-speech`, `aborted`) - both fire naturally during normal use (release without speaking; browser-internal cleanup on a new session start) and aren't real failures, so they don't call `onError` at all rather than showing a jarring error banner for expected behavior.
+- **Testability fix along the way**: `MicButton` hardcoded `new WebSpeechProvider()` internally, making it untestable without mocking a module. Added an optional `provider` prop (defaults to `WebSpeechProvider`) - same dependency-injection pattern already used everywhere else in this codebase (backend constructor injection).
+- `App.tsx`: `handleMicError` now calls `speechErrorMessageFor` instead of F14's placeholder string.
+- **Tests**: `MicButton.test.tsx` (5 new: unsupported renders nothing, submits final transcript, empty transcript not submitted, silent codes don't call onError [no-speech, aborted], real failures do call onError with the code, listening label + live interim transcript shown) + `errorMessages.test.ts` (4 new). web-app total: 16/16 passing. `npm run build` clean.
+
+### Files Modified
+- `web-app/src/speech/errorMessages.ts`, `errorMessages.test.ts` - new.
+- `web-app/src/components/MicButton.tsx` - silent-error filtering, injectable provider.
+- `web-app/src/components/MicButton.test.tsx` - new.
+- `web-app/src/App.tsx` - real error mapping wired in.
+- `.claude/epcc-features.json` - F15 verified.
+
+### Checkpoint Commit
+Committing now.
+
+### Handoff Notes
+**Resume at**: F16 (manual E2E verification - the one that needs the user's real microphone).
+**Blockers**: None for the mechanical-flow part; real transcription-quality verification needs the user.
+
+### Next Session
+F16, same session, no stopping.
+
+---

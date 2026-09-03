@@ -1,12 +1,23 @@
 import { useEffect, useMemo } from "react";
 import { useSpeechToText } from "../speech/useSpeechToText";
 import { WebSpeechProvider } from "../speech/WebSpeechProvider";
+import type { SpeechToTextProvider } from "../speech/SpeechToTextProvider";
 
 interface MicButtonProps {
   disabled: boolean;
   onTranscriptReady: (transcript: string) => void;
   onError: (errorCode: string) => void;
+  /** Injectable for tests (a fake provider, no real SpeechRecognition needed) - defaults to WebSpeechProvider. */
+  provider?: SpeechToTextProvider;
 }
+
+/**
+ * Errors that don't warrant interrupting the user: "no-speech" fires naturally if they release
+ * without saying anything (or on some browsers' internal silence timeout while still holding the
+ * button), "aborted" fires on the browser's own cleanup when a new session starts before the last
+ * one settled. Neither is a real failure worth a red error banner.
+ */
+const SILENT_ERROR_CODES = new Set(["no-speech", "aborted"]);
 
 /**
  * Push-to-talk: hold to start listening, release (mouseup/touchend/mouseleave) to stop and
@@ -18,12 +29,13 @@ interface MicButtonProps {
  * "actively listening" - both render as the same "Escuchando..." state here, which is honest
  * about what the underlying API actually exposes rather than faking a fourth state.
  */
-export function MicButton({ disabled, onTranscriptReady, onError }: MicButtonProps) {
-  const provider = useMemo(() => new WebSpeechProvider(), []);
+export function MicButton({ disabled, onTranscriptReady, onError, provider: injectedProvider }: MicButtonProps) {
+  const defaultProvider = useMemo(() => new WebSpeechProvider(), []);
+  const provider = injectedProvider ?? defaultProvider;
   const { status, interimTranscript, errorCode, isSupported, start, stop } = useSpeechToText(provider);
 
   useEffect(() => {
-    if (status === "error" && errorCode) {
+    if (status === "error" && errorCode && !SILENT_ERROR_CODES.has(errorCode)) {
       onError(errorCode);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps

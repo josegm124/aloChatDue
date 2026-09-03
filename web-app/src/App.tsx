@@ -2,6 +2,7 @@ import { useState } from "react";
 import { QuestionForm } from "./components/QuestionForm";
 import { AnswerPanel } from "./components/AnswerPanel";
 import { askQuestionStream, ApiError } from "./api/ApiClient";
+import { speechErrorMessageFor } from "./speech/errorMessages";
 import { QuestionStatus } from "./types";
 
 function errorMessageFor(err: unknown): string {
@@ -50,8 +51,7 @@ export function App() {
   }
 
   function handleMicError(errorCode: string) {
-    // Placeholder mapping - F15 replaces this with a proper errorCode -> Spanish message table.
-    setError(`No se pudo usar el micrófono (${errorCode}).`);
+    setError(speechErrorMessageFor(errorCode));
     setStatus("error");
   }
 

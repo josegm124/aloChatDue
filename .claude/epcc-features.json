@@ -554,7 +554,7 @@
       ],
       "blockedBy": [],
       "estimatedHours": 1,
-      "status": "pending",
+      "status": "verified",
       "planReference": "EPCC_PLAN.md#phase-c-permissions--error-handling",
       "acceptanceCriteria": [
         "Mic permission denial shows a clean, friendly Spanish message, not a raw browser error",
@@ -563,10 +563,13 @@
       "subtasks": [
         {
           "name": "Handle mic permission denial, no-speech-detected, and browser API errors with friendly Spanish messages",
-          "status": "pending",
-          "estimatedHours": 1
+          "status": "completed",
+          "estimatedHours": 1,
+          "evidence": "speech/errorMessages.ts maps not-supported/not-allowed/service-not-allowed/audio-capture/network/language-not-supported to friendly Spanish text, generic fallback for anything else; wired into App.tsx replacing the F14 placeholder. MicButton filters no-speech/aborted as silent (non-actionable, shouldnt interrupt the user) before calling onError at all. 5 new MicButton tests + 4 new errorMessages tests, all passing (16/16 total in web-app). npm run build clean."
         }
-      ]
+      ],
+      "passes": true,
+      "verifiedAt": "2026-09-03T00:00:00Z"
     },
     {
       "id": "F16",
