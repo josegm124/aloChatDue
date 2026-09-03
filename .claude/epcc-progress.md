@@ -694,3 +694,37 @@ Committing now (this session's instruction: commit after every phase, don't stop
 F14, same session, no stopping per user instruction.
 
 ---
+
+## Session 19: CODE F14 — 2026-09-03
+
+### Summary
+Push-to-talk UI: `MicButton` wired into `QuestionForm`, releasing submits through the exact same path typing+Ask already uses. Verified the mechanical flow (not real transcription - that's F16) in a real headless Chrome with fake-media-stream flags.
+
+### Feature Progress
+- F14: verified (3/3 subtasks).
+
+### Work Completed
+- `MicButton.tsx`: press-and-hold via `onMouseDown`/`onTouchStart`, release via `onMouseUp`/`onTouchEnd`/`onMouseLeave`. Renders `null` when unsupported (graceful degradation already built into the hook in F13). Surfaces errors via a `useEffect` calling the `onError` prop (avoids updating a parent's state during this component's render).
+- `QuestionForm.tsx`: `submitIfNotBlank` now accepts an optional text override, since React state updates are async - `MicButton`'s `onTranscriptReady` couldn't just call `setQuestion()` then immediately read the (still-stale) `question` state in the same tick. This lets voice submit through the *exact* same code path as typing+Ask, per the plan's stated integration point.
+- `App.tsx`: added `onMicError` wiring with a placeholder message (`No se pudo usar el micrófono (${errorCode})`) - explicitly a placeholder, F15 replaces it with a proper Spanish mapping table.
+- **Scope note, not hidden**: the plan named 4 UI states including "requesting mic permission" - the Web Speech API exposes no event distinguishing "waiting for the permission prompt" from "actively listening," so both render as the same "Escuchando..." state. Building a separate 4th state would mean faking a distinction the underlying API doesn't make.
+- **Verified in a real browser** (not just build): headless Chrome with `--use-fake-device-for-media-stream --use-fake-ui-for-media-stream` - idle label "🎤 Mantené para hablar" -> mousedown -> "Escuchando..." (`aria-pressed=true`) -> mouseup -> back to idle (`aria-pressed=false`), zero console errors besides the known harmless favicon 404. This confirms the mechanical flow; real transcription content is F16's job (needs a real mic, which this session's environment doesn't have).
+- `npm run build` clean (36 modules now, up from 33 - the speech/MicButton files are actually wired in and bundled). `npm test`: 5/5 still passing (F13's hook tests unaffected).
+
+### Files Modified
+- `web-app/src/components/MicButton.tsx` - new.
+- `web-app/src/components/QuestionForm.tsx` - `submitIfNotBlank` override param, `MicButton` wired in.
+- `web-app/src/App.tsx` - `onMicError` handler (placeholder).
+- `.claude/epcc-features.json` - F14 verified.
+
+### Checkpoint Commit
+Committing now.
+
+### Handoff Notes
+**Resume at**: F15 (mic permission + STT error handling), next immediately.
+**Blockers**: None.
+
+### Next Session
+F15, same session, no stopping.
+
+---

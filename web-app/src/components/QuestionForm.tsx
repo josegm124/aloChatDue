@@ -1,18 +1,20 @@
 import { FormEvent, KeyboardEvent, useState } from "react";
+import { MicButton } from "./MicButton";
 
 interface QuestionFormProps {
   disabled: boolean;
   onSubmit: (question: string) => void;
+  onMicError: (errorCode: string) => void;
 }
 
 /** Enter submits, Shift+Enter inserts a newline. Submit is blocked while `disabled` (loading). */
-export function QuestionForm({ disabled, onSubmit }: QuestionFormProps) {
+export function QuestionForm({ disabled, onSubmit, onMicError }: QuestionFormProps) {
   const [question, setQuestion] = useState("");
 
-  function submitIfNotBlank() {
-    const trimmed = question.trim();
-    if (trimmed === "" || disabled) return;
-    onSubmit(trimmed);
+  function submitIfNotBlank(textOverride?: string) {
+    const text = (textOverride ?? question).trim();
+    if (text === "" || disabled) return;
+    onSubmit(text);
     setQuestion("");
   }
 
@@ -41,6 +43,9 @@ export function QuestionForm({ disabled, onSubmit }: QuestionFormProps) {
       <button type="submit" disabled={disabled || question.trim() === ""}>
         {disabled ? "Asking..." : "Ask"}
       </button>
+      {/* Release submits directly (bypasses the textarea) - a held-and-released question goes
+          straight through the same onSubmit path typing+Ask uses. */}
+      <MicButton disabled={disabled} onTranscriptReady={submitIfNotBlank} onError={onMicError} />
     </form>
   );
 }

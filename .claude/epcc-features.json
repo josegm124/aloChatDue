@@ -512,7 +512,7 @@
       ],
       "blockedBy": [],
       "estimatedHours": 2,
-      "status": "pending",
+      "status": "verified",
       "planReference": "EPCC_PLAN.md#phase-b-push-to-talk-ui",
       "acceptanceCriteria": [
         "Holding the mic button starts listening; releasing (mouseup/touchend/mouseleave) stops it and takes the final transcript",
@@ -522,20 +522,26 @@
       "subtasks": [
         {
           "name": "MicButton component: press-and-hold starts, release/mouse-leave stops",
-          "status": "pending",
-          "estimatedHours": 1
+          "status": "completed",
+          "estimatedHours": 1,
+          "evidence": "MicButton: mousedown/touchstart starts, mouseup/touchend/mouseleave stops. Verified in real headless Chrome (fake-media-stream flags): idle label -> mousedown -> \"Escuchando...\" (aria-pressed=true) -> mouseup -> back to idle (aria-pressed=false), zero console errors besides the known harmless favicon 404"
         },
         {
           "name": "Wire final transcript into QuestionForm's existing question state and submit path",
-          "status": "pending",
-          "estimatedHours": 0.5
+          "status": "completed",
+          "estimatedHours": 0.5,
+          "evidence": "QuestionForm.submitIfNotBlank(textOverride?) accepts an override so MicButton's onTranscriptReady calls the exact same submit path typing+Ask uses (React state is async, so this avoids reading a stale question value)"
         },
         {
           "name": "Visual states: idle/requesting-permission/listening (live interim transcript)/error",
-          "status": "pending",
-          "estimatedHours": 0.5
+          "status": "completed",
+          "estimatedHours": 0.5,
+          "evidence": "idle=\"🎤 Mantené para hablar\", listening=\"Escuchando...\" + live interim transcript shown; error state wired via useEffect -> onError prop -> App.tsx (placeholder message, F15 replaces with proper mapping); requesting-permission folded into listening (see note)"
         }
-      ]
+      ],
+      "passes": true,
+      "verifiedAt": "2026-09-03T00:00:00Z",
+      "note": " The plan's requesting-permission state was folded into listening - the Web Speech API exposes no event distinguishing the two, so a fourth state would be fake, not honest."
     },
     {
       "id": "F15",

@@ -49,10 +49,20 @@ export function App() {
     });
   }
 
+  function handleMicError(errorCode: string) {
+    // Placeholder mapping - F15 replaces this with a proper errorCode -> Spanish message table.
+    setError(`No se pudo usar el micrófono (${errorCode}).`);
+    setStatus("error");
+  }
+
   return (
     <main>
       <h1>Meeting Knowledge Assistant</h1>
-      <QuestionForm disabled={status === "loading" || status === "streaming"} onSubmit={handleSubmit} />
+      <QuestionForm
+        disabled={status === "loading" || status === "streaming"}
+        onSubmit={handleSubmit}
+        onMicError={handleMicError}
+      />
       <AnswerPanel status={status} answer={answer} streamingText={streamingText} error={error} />
     </main>
   );
