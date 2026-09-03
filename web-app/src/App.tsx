@@ -1,9 +1,12 @@
 import { useState } from "react";
 import { QuestionForm } from "./components/QuestionForm";
 import { AnswerPanel } from "./components/AnswerPanel";
+import { AnswerHistory } from "./components/AnswerHistory";
 import { askQuestionStream, ApiError } from "./api/ApiClient";
 import { speechErrorMessageFor } from "./speech/errorMessages";
+import { useAnswerHistory } from "./history/useAnswerHistory";
 import { QuestionStatus } from "./types";
+import "./App.css";
 
 function errorMessageFor(err: unknown): string {
   if (err instanceof ApiError) {
@@ -23,6 +26,7 @@ export function App() {
   const [answer, setAnswer] = useState<string | null>(null);
   const [streamingText, setStreamingText] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const { history, addEntry, clearHistory } = useAnswerHistory();
 
   async function handleSubmit(question: string) {
     // A second line of defense beyond QuestionForm's own disabled state against concurrent submits.
@@ -42,6 +46,7 @@ export function App() {
       onDone: () => {
         setAnswer(fullText);
         setStatus("success");
+        addEntry(question, fullText);
       },
       onError: (err) => {
         setError(errorMessageFor(err));
@@ -56,14 +61,15 @@ export function App() {
   }
 
   return (
-    <main>
-      <h1>Meeting Knowledge Assistant</h1>
+    <main className="app">
+      <h1 className="app-title">Meeting Knowledge Assistant</h1>
       <QuestionForm
         disabled={status === "loading" || status === "streaming"}
         onSubmit={handleSubmit}
         onMicError={handleMicError}
       />
       <AnswerPanel status={status} answer={answer} streamingText={streamingText} error={error} />
+      <AnswerHistory entries={history} onClear={clearHistory} />
     </main>
   );
 }
