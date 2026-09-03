@@ -762,3 +762,33 @@ Committing now.
 F16, same session, no stopping.
 
 ---
+
+## Session 21: CODE F16 — 2026-09-03
+
+### Summary
+Manual E2E verification. Went further than the plan's minimum ("mechanical flow only, hand off real transcription to the user") by finding a way to exercise the *entire* real code path without physical microphone hardware: mocked only `window.SpeechRecognition` itself (the actual browser API boundary), leaving every line of this project's own code - `WebSpeechProvider`, `MicButton`, `QuestionForm`, `App.tsx` - running for real against the real live backend/MCP/OpenSearch/Claude Haiku pipeline.
+
+### Feature Progress
+- F16: verified (1/1 subtask).
+
+### Work Completed
+- Explored actually synthesizing real speech audio first (checked for `espeak-ng`/`festival`/similar CLI TTS to feed Chrome's `--use-file-for-fake-audio-capture`) - only found library/daemon components (`libespeak-ng.so`, `speech-dispatcher`), no usable CLI binary, and building a ctypes wrapper to call the C library directly was judged too fragile/high-effort for the payoff. Abandoned that path rather than sinking more time into it.
+- **Chose a more targeted approach instead**: injected a scripted mock of `window.SpeechRecognition` via Puppeteer's `page.evaluateOnNewDocument` (runs before React mounts) - the mock fires the exact same event shape the real API does (an interim result, then a final result, then `onend`), so `WebSpeechProvider`'s actual parsing/accumulation code runs unmodified. Only the true browser-internal boundary (microphone hardware -> audio -> Google's STT inference) is substituted.
+- **Result**: a simulated spoken question ("¿Cómo se factura una orden?") flowed through the real `WebSpeechProvider` → real `MicButton` → real `QuestionForm` (auto-submit-on-release) → real `App.tsx` state machine → real backend → real MCP → real OpenSearch → real Claude Haiku streaming → a genuinely correct, grounded answer about the invoicing process. Live interim transcript ("¿cómo se") visibly rendered mid-recognition, proving the streaming-transcript UX works too. Zero console errors besides the known harmless favicon 404.
+- **What this does NOT prove**: whether real speech, spoken by the user into a real microphone, gets transcribed accurately by Chrome/Google's STT for this domain's Spanish (Finkok/invoicing terminology, accents, background noise). That remains explicitly the user's own test, per `EPCC_PLAN.md`'s risk table - not something this session's environment can certify.
+
+### Files Modified
+- `.claude/epcc-features.json` - F16 verified.
+- (no application code changed - this was a verification-only session)
+
+### Checkpoint Commit
+Committing now (tracking-only change).
+
+### Handoff Notes
+**Resume at**: F17 (docs update), next immediately - the last feature in Etapa 2.
+**Blockers**: None for the mechanical/integration proof. Real-microphone verification remains the user's own next step, independent of F17.
+
+### Next Session
+F17, same session, no stopping - closes out Etapa 2.
+
+---

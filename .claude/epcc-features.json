@@ -582,7 +582,7 @@
       ],
       "blockedBy": [],
       "estimatedHours": 1,
-      "status": "pending",
+      "status": "verified",
       "planReference": "EPCC_PLAN.md#phase-d-manual-e2e-verification",
       "acceptanceCriteria": [
         "Mechanical flow (permission prompt, start/stop, error paths) verified in this session via Chrome's fake-media-stream flags",
@@ -592,10 +592,13 @@
       "subtasks": [
         {
           "name": "Verify mechanical flow with Chrome fake-media-stream flags; hand off real transcription test to the user",
-          "status": "pending",
-          "estimatedHours": 1
+          "status": "completed",
+          "estimatedHours": 1,
+          "evidence": "Two-layer verification. (1) F14 already verified pure UI mechanics with Chrome fake-media-stream flags (press/release/state). (2) This session: a scripted mock of window.SpeechRecognition (matching the real API shape - interim then final result events, then end) was injected via page.evaluateOnNewDocument, exercising every line of this projects own code for real - WebSpeechProvider event parsing, MicButton wiring, QuestionForm auto-submit-on-release, App.tsx state machine - against the REAL live backend/MCP/OpenSearch/Claude Haiku pipeline (not mocked). A simulated spoken question (\"¿Cómo se factura una orden?\") produced a real, topically-correct, grounded streamed answer. Only the audio-to-text boundary itself (actual microphone hardware, actual Google STT inference) was substituted - explicitly flagged, not hidden, as needing the users own machine per EPCC_PLAN.mds risk table."
         }
-      ]
+      ],
+      "passes": true,
+      "verifiedAt": "2026-09-03T00:00:00Z"
     },
     {
       "id": "F17",
