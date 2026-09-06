@@ -28,7 +28,7 @@
 
   <modules>
     <module>common/common-knowledge</module>
-    <module>backend</module>
-    <module>mcp-knowledge-server</module>
+    <module>services/knowledge-backend</module>
+    <module>services/knowledge-retrieval-service</module>
   </modules>
 </project>
