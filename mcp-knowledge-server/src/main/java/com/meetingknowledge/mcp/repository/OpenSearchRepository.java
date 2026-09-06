@@ -1,6 +1,6 @@
 package com.meetingknowledge.mcp.repository;
 
-import com.meetingknowledge.mcp.model.KnowledgeChunk;
+import com.meetingknowledge.common.model.KnowledgeChunk;
 import com.meetingknowledge.mcp.model.SearchQuery;
 
 import java.util.List;

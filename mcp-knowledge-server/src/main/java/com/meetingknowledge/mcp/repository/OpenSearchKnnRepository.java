@@ -3,7 +3,7 @@ package com.meetingknowledge.mcp.repository;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
-import com.meetingknowledge.mcp.model.KnowledgeChunk;
+import com.meetingknowledge.common.model.KnowledgeChunk;
 import com.meetingknowledge.mcp.model.SearchQuery;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;

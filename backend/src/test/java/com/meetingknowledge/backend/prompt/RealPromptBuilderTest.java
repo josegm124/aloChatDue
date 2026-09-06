@@ -1,6 +1,6 @@
 package com.meetingknowledge.backend.prompt;
 
-import com.meetingknowledge.backend.model.KnowledgeChunk;
+import com.meetingknowledge.common.model.KnowledgeChunk;
 import com.meetingknowledge.backend.model.RetrievedContext;
 import org.junit.jupiter.api.Test;
 

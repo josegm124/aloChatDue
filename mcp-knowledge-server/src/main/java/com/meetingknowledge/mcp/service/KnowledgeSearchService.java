@@ -1,7 +1,7 @@
 package com.meetingknowledge.mcp.service;
 
 import com.meetingknowledge.mcp.embedding.QueryEmbeddingProvider;
-import com.meetingknowledge.mcp.model.KnowledgeChunk;
+import com.meetingknowledge.common.model.KnowledgeChunk;
 import com.meetingknowledge.mcp.model.SearchQuery;
 import com.meetingknowledge.mcp.repository.OpenSearchRepository;
 import org.springframework.beans.factory.annotation.Value;

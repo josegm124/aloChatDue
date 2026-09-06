@@ -2,7 +2,7 @@ package com.meetingknowledge.backend.llm;
 
 import com.meetingknowledge.backend.model.LlmRequest;
 import com.meetingknowledge.backend.prompt.RealPromptBuilder;
-import com.meetingknowledge.backend.model.KnowledgeChunk;
+import com.meetingknowledge.common.model.KnowledgeChunk;
 import com.meetingknowledge.backend.model.RetrievedContext;
 import org.junit.jupiter.api.Test;
 

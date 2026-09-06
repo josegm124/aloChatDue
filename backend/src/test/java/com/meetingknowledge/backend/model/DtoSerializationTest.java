@@ -1,6 +1,7 @@
 package com.meetingknowledge.backend.model;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.meetingknowledge.common.model.KnowledgeChunk;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;

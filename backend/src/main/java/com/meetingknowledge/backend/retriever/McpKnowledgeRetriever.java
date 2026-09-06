@@ -3,7 +3,7 @@ package com.meetingknowledge.backend.retriever;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.meetingknowledge.backend.engine.KnowledgeRetriever;
-import com.meetingknowledge.backend.model.KnowledgeChunk;
+import com.meetingknowledge.common.model.KnowledgeChunk;
 import com.meetingknowledge.backend.model.RetrievedContext;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;

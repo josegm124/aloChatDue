@@ -1,6 +1,6 @@
 package com.meetingknowledge.mcp.web;
 
-import com.meetingknowledge.mcp.model.KnowledgeChunk;
+import com.meetingknowledge.common.model.KnowledgeChunk;
 
 import java.util.List;
 

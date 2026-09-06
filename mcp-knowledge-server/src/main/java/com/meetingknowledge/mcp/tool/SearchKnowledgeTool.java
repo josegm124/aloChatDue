@@ -1,6 +1,6 @@
 package com.meetingknowledge.mcp.tool;
 
-import com.meetingknowledge.mcp.model.KnowledgeChunk;
+import com.meetingknowledge.common.model.KnowledgeChunk;
 import com.meetingknowledge.mcp.service.KnowledgeSearchService;
 import org.springframework.stereotype.Component;
 

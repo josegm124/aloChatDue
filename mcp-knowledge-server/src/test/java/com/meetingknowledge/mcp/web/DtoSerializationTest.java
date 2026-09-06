@@ -1,7 +1,7 @@
 package com.meetingknowledge.mcp.web;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.meetingknowledge.mcp.model.KnowledgeChunk;
+import com.meetingknowledge.common.model.KnowledgeChunk;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
