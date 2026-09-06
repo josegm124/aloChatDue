@@ -11,7 +11,7 @@ POST /api/questions
 Content-Type: application/json
 ```
 
-Request (`backend/.../model/QuestionRequest.java`):
+Request (`services/knowledge-backend/.../model/QuestionRequest.java`):
 ```json
 { "question": "¿Qué cabeceras requiere el login?" }
 ```
@@ -44,7 +44,7 @@ POST http://localhost:8081/tools/search_knowledge
 Content-Type: application/json
 ```
 
-Request (`mcp-knowledge-server/.../web/SearchKnowledgeRequest.java`):
+Request (`services/knowledge-retrieval-service/.../web/SearchKnowledgeRequest.java`):
 ```json
 { "question": "..." }
 ```
@@ -131,3 +131,26 @@ record RetrievedContext(List<KnowledgeChunk> chunks) {}
 record LlmRequest(String prompt) {}
 record LlmResponse(String text) {}
 ```
+
+## 6. Dónde vive cada contrato ahora (post desacoplamiento)
+
+La reestructuración en `.claude/EPCC_PLAN_decoupling.md` movió código pero **no cambió ninguna
+forma JSON de este documento**. Solo cambiaron las rutas Java:
+
+| Tipo | Antes | Ahora |
+|---|---|---|
+| `KnowledgeChunk` | duplicado en `backend/.../model/` y `mcp-knowledge-server/.../model/` | uno solo, `common/common-knowledge/.../common/model/KnowledgeChunk.java`, usado por ambos servicios |
+| `RetrievedContext` | `backend/.../model/` | `services/knowledge-backend/.../model/` (sin cambio de paquete — es interno de ese servicio, nunca viajó por el contrato §1/§2) |
+| `SearchQuery` | `mcp-knowledge-server/.../model/` | `services/knowledge-retrieval-service/.../model/` (interno, nunca expuesto a clientes MCP — ver su propio Javadoc) |
+| `QuestionRequest`/`AnswerResponse` | `backend/.../model/` | `services/knowledge-backend/.../model/` |
+| `SearchKnowledgeRequest`/`SearchKnowledgeResponse` | `mcp-knowledge-server/.../web/` | `services/knowledge-retrieval-service/.../web/` |
+
+El paquete Java del servicio de retrieval también cambió: `com.meetingknowledge.mcp` →
+`com.meetingknowledge.retrieval` (el servicio se renombró de `mcp-knowledge-server` a
+`knowledge-retrieval-service` porque nunca habló el protocolo MCP real — ver
+`services/knowledge-retrieval-service/README.md`). El contrato §2 (`POST /tools/search_knowledge`)
+sigue en la misma ruta HTTP, sin cambios.
+
+Desde este refactor también existe `mcp/knowledge-mcp/` — un adaptador MCP real (stdio) que llama
+al mismo contrato §2, en paralelo al camino `web-app → backend` de arriba. No es parte de este
+contrato congelado; es un cliente más de él.
