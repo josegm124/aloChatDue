@@ -14,5 +14,13 @@
   <artifactId>common-knowledge</artifactId>
   <packaging>jar</packaging>
   <name>common-knowledge</name>
-  <description>Shared DTOs for the Meeting Knowledge Assistant: the search_knowledge wire contract, used by both backend and mcp-knowledge-server.</description>
+  <description>Shared building blocks for the Meeting Knowledge Assistant: the search_knowledge wire contract (KnowledgeChunk) and the SecretSource port, used by knowledge-backend and knowledge-retrieval-service.</description>
+
+  <dependencies>
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-test</artifactId>
+      <scope>test</scope>
+    </dependency>
+  </dependencies>
 </project>

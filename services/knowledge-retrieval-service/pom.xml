@@ -30,6 +30,17 @@
       <artifactId>spring-boot-starter-test</artifactId>
       <scope>test</scope>
     </dependency>
+    <!--
+      Lambda handler wiring only (Fase D, Tarea 9 del plan de desacoplamiento): lets this same
+      jar run behind a Lambda function without rewriting SearchKnowledgeController. Actual
+      deployment (SAM/CDK/Terraform, API Gateway wiring, VPC config for OpenSearch reachability)
+      is explicitly out of scope - see services/knowledge-retrieval-service/README.md.
+    -->
+    <dependency>
+      <groupId>com.amazonaws.serverless</groupId>
+      <artifactId>aws-serverless-java-container-springboot3</artifactId>
+      <version>2.1.5</version>
+    </dependency>
   </dependencies>
 
   <build>
