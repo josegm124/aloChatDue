@@ -907,3 +907,93 @@ GitHub remote (`https://github.com/josegm124/aloChatDue.git`) was added and the 
 Whatever the user wants next.
 
 ---
+
+## Session 24: Decoupling refactor (Fases A-E, plan externo) — 2026-09-05
+
+### Summary
+User provided a pre-written plan (`ALOCHATDUE_DECOUPLING_PLAN.md`, saved here as
+`.claude/EPCC_PLAN_decoupling.md`) to split the project into single-responsibility modules
+(`common/`, `services/`, `mcp/`, `web/`) mirroring the sibling `aloApp` monorepo's layout, add a
+real MCP adapter (none existed - `mcp-knowledge-server` was always a REST stand-in), and prepare
+each service for AWS Lambda without deploying anything. Instruction: proceed directly to
+implementation, only ask if genuinely blocked. One real gap surfaced first (§6, streaming vs
+Lambda, explicitly flagged by the plan itself as needing the owner's decision, not to be assumed)
+- resolved with the user (Option A: Lambda Function URL + RESPONSE_STREAM for the streaming
+endpoint, rest of the API via API Gateway) before Fase D. Worked on branch
+`refactor/decouple-modules`, one checkpoint commit per fase, push deferred to the end per user's
+explicit choice.
+
+### Work Completed
+- **Fase A**: extracted `KnowledgeChunk` (the only genuinely duplicated DTO - verified
+  `RetrievedContext`/`SearchQuery` are each single-module-internal, not shared) into a new Maven
+  module `common/common-knowledge`. Added a root reactor `pom.xml` (same pattern as `aloApp`:
+  root = Spring Boot parent + aggregator, children point at it instead of
+  `spring-boot-starter-parent` directly).
+- **Fase B**: renamed `mcp-knowledge-server` -> `services/knowledge-retrieval-service` (package
+  `com.meetingknowledge.mcp` -> `com.meetingknowledge.retrieval`, main class
+  `McpServerApplication` -> `RetrievalServiceApplication` - the same naming confusion the plan's
+  own rationale calls out, so fixed alongside the package rename even though not itemized
+  separately). Moved `backend` -> `services/knowledge-backend` (artifactId only, no package
+  change, per the plan).
+- **Fase C**: built `mcp/knowledge-mcp` - the project's first real MCP server (Node,
+  `@modelcontextprotocol/sdk`, stdio), copying `aloApp/mcp/lusha-mcp`'s exact pattern
+  (`ensure_api_running` + `check_configuration` + one domain tool, `search_knowledge`). Required
+  adding a `SystemController` (`GET /system/health`, `GET /system/configuration`) to
+  knowledge-retrieval-service, which had no liveness endpoint at all before. Verified with a real
+  MCP client (`@modelcontextprotocol/sdk` `Client` over stdio, not just read the code): lists
+  exactly its 3 tools, nothing from backend/web-app.
+- **Fase D** (highest-risk fase, per the plan):
+  - Tarea 9: `RetrievalServiceLambdaHandler` (`aws-serverless-java-container-springboot3`) wraps
+    the existing `DispatcherServlet` - compiles, ships in the jar, not exercised by any test (no
+    real Lambda invocation available to test against).
+  - Tarea 10: streaming-vs-Lambda decision resolved with the user (Option A) and documented in
+    `services/knowledge-backend/README.md`, including a design note (a single `RESPONSE_STREAM`
+    Function URL can serve both the streaming and non-streaming routes, simplifying the
+    originally-considered two-mechanism split - left for whoever does the actual deployment to
+    weigh).
+  - Tarea 11: `embedding-service/Dockerfile.lambda` - actually built and run with Docker (not just
+    written from AWS docs), which surfaced and fixed 3 real problems: `python:3.11`'s base image
+    (Amazon Linux 2, glibc 2.26) has no scikit-learn wheel for that ABI and fails building it from
+    source (GCC too old) - switched to `python:3.12` (Amazon Linux 2023, glibc 2.34); model
+    weights weren't baked into the image (would download ~1.1GB from HuggingFace on every cold
+    start) - added a build-time pre-download step; the Lambda Web Adapter conflicts with the base
+    image's own Runtime Interface Client entrypoint - fixed with `ENTRYPOINT []`. Verified final
+    image serves `/health` and `/embed` correctly; size 4.38GB (under the 10GB limit).
+  - Tarea 12: `SecretSource`/`EnvSecretSource` extension point added to `common-knowledge`
+    (matches current env-var behavior exactly), with Javadoc documenting what an AWS Secrets
+    Manager/SSM implementation would need. Deliberately not wired into
+    `OpenSearchKnnRepository`/`AnthropicLlmClient`'s existing `@Value(...)` reads - out of scope
+    for this task.
+- **Fase E**: root `README.md`, `docs/contracts.md` (new §6, "dónde vive cada contrato ahora" -
+  no JSON shape changed, only Java package locations), `docs/local-run.md` (all `cd`/`mvn`/`npm`
+  paths updated) all brought current. Filled one small gap the plan itself implied but never
+  assigned a task number for: moved `web-app/` -> `web/knowledge-web-app/` (named in the plan's
+  own target structure and in Tarea 15's README list, but no task in §4 ever did it) - verified
+  `npm run build` and `npm test` unchanged after the move.
+
+### Quality Gates
+- `mvn -o clean install -DskipTests` clean after every fase.
+- `mvn -o test`: 35/35 passing at the end (started at 27, +3 `SystemControllerTest`, +2
+  `EnvSecretSourceTest`).
+- `npm run build` + `npm test` (22/22) unchanged after the `web-app` move.
+- `docker build`/`docker run` verification of `Dockerfile.lambda` (see Fase D above) - real
+  containers actually started and served requests, not just a written Dockerfile.
+- Real MCP client verification of `mcp/knowledge-mcp` (see Fase C above).
+
+### Files Modified
+Touches nearly every part of the repo (module moves/renames) - see the 5 checkpoint commits on
+`refactor/decouple-modules` (`6c3476b` Fase A, `c2e5c09` Fase B, `9679075` Fase C, `31f430c` Fase
+D, `fda0169` Fase E) for the exact diffs.
+
+### Handoff Notes
+Branch `refactor/decouple-modules`, not yet pushed (user asked to push only once everything was
+done - this is that point). Not merged to `main`. Real deployment (Terraform/CDK/SAM, actual
+Lambda functions, API Gateway/Function URL wiring, ECR push) is explicitly out of scope of the
+plan this session followed - only preparation.
+
+### Next Session
+Whatever the user wants next - likely: push the branch, decide whether/when to merge to `main`,
+or bring the restructured repo back into `aloApp` per the plan's §7 (a later, manual step the
+plan explicitly says not to do yet).
+
+---
